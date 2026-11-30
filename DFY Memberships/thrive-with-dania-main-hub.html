@@ -771,14 +771,18 @@ window.addEventListener('scroll', function(){
 });
 
 /* ============ CORE: API KEY ============ */
-function getApiKey(){ try{ return localStorage.getItem('dfyhub_apikey') || ''; }catch(e){ DIR_STORAGE_BLOCKED = true; return ''; } }
-function setApiKey(k){ try{ localStorage.setItem('dfyhub_apikey', k); }catch(e){ DIR_STORAGE_BLOCKED = true; } }
+// One Anthropic key shared with the Niche Creator (same GitHub site)
+function getApiKey(){ try{
+  var a=(localStorage.getItem('dfyhub_apikey')||'').trim(), b=(localStorage.getItem('nicheclub_api_key')||'').trim();
+  if(/^sk-ant-/.test(a)) return a; if(/^sk-ant-/.test(b)) return b; return a||b;
+}catch(e){ DIR_STORAGE_BLOCKED = true; return ''; } }
+function setApiKey(k){ try{ localStorage.setItem('dfyhub_apikey', k); localStorage.setItem('nicheclub_api_key', k); }catch(e){ DIR_STORAGE_BLOCKED = true; } }
 function renderSettings(){
   var area = document.getElementById('settings_key_area');
   var key = getApiKey();
   if(key){
     area.innerHTML = '<div class="field"><label>API Key</label>'+
-      '<div class="settings-key-display">sk-ant-••••••••••••••••'+key.slice(-4)+'</div></div>'+
+      '<div class="settings-key-display">'+escapeHtml(key.slice(0,10))+'••••••••••'+escapeHtml(key.slice(-4))+'</div></div>'+
       '<button class="btn btn-ghost btn-sm" onclick="showKeyInput()">Change Key</button>';
   } else {
     area.innerHTML = '<div class="field"><label>Anthropic API Key</label>'+
@@ -794,8 +798,9 @@ function showKeyInput(){
     '<button class="btn btn-ghost btn-sm" onclick="renderSettings()">Cancel</button>';
 }
 function saveKeyFromInput(){
-  var v = document.getElementById('settings_key_input').value.trim();
+  var v = document.getElementById('settings_key_input').value.replace(/\s+/g,'');
   if(!v){ alert('Enter a key first.'); return; }
+  if(!/^sk-ant-/.test(v)){ alert('That doesn\'t look like an Anthropic key. They start with sk-ant- (get one at console.anthropic.com).'); return; }
   setApiKey(v);
   renderSettings();
 }
