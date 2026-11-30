@@ -157,9 +157,10 @@
         <input type="password" id="apiKeyInput" placeholder="Paste your Anthropic API key (sk-ant-...)">
         <button class="btn small" id="saveApiKeyBtn">Save Key</button>
       </div>
+      <div id="apiKeyErr" style="display:none; color:var(--warn); font-size:12.5px; margin-top:6px;"></div>
     </div>
     <div id="apiKeySavedMsg" style="display:none; margin-top:8px; font-size:12.5px;">
-      API key saved. <button class="btn secondary" id="changeApiKeyBtn" style="margin-left:6px;">Change key</button>
+      Anthropic key saved: <code id="apiKeyMasked" style="background:#f3ece6;padding:1px 6px;border-radius:5px;"></code> <button class="btn secondary" id="changeApiKeyBtn" style="margin-left:6px;">Change key</button>
     </div>
   </div>
   <div id="apiKeyRevealLink" style="display:none; text-align:right; margin:-14px 4px 18px; font-size:11px;">
@@ -460,8 +461,21 @@ function salvagePartialJSON(text) {
   return result;
 }
 
+// One Anthropic key shared by the Niche Creator and the hub (same GitHub site).
+// Prefers whichever saved key is actually an Anthropic key (sk-ant-...).
+function getAnthropicKey() {
+  let a = '', b = '';
+  try { a = (localStorage.getItem('nicheclub_api_key') || '').trim(); b = (localStorage.getItem('dfyhub_apikey') || '').trim(); } catch (e) {}
+  if (/^sk-ant-/.test(a)) return a;
+  if (/^sk-ant-/.test(b)) return b;
+  return a || b;
+}
+function saveAnthropicKey(k) {
+  try { localStorage.setItem('nicheclub_api_key', k); localStorage.setItem('dfyhub_apikey', k); } catch (e) {}
+}
 async function callClaude(systemPrompt, userContent, maxTokens) {
-  const savedKey = localStorage.getItem('nicheclub_api_key');
+  const savedKey = getAnthropicKey();
+  if (!savedKey) throw new Error('No Anthropic key saved yet. Click API Key settings at the top and add one');
   const headers = { "Content-Type": "application/json" };
   if (savedKey) {
     headers['x-api-key'] = savedKey;
@@ -475,6 +489,7 @@ async function callClaude(systemPrompt, userContent, maxTokens) {
   if (!response.ok) {
     let detail = '';
     try { const errBody = await response.json(); detail = errBody?.error?.message || ''; } catch (e) {}
+    if (response.status === 401) throw new Error('Anthropic rejected the saved key (' + maskKey(savedKey) + '). Click API Key settings at the top, then Change key, and paste a key from console.anthropic.com');
     throw new Error(`API request failed (${response.status})${detail ? ': ' + detail : ''}`);
   }
   const data = await response.json();
@@ -555,13 +570,15 @@ function customConfirm(message) {
   });
 }
 
+function maskKey(k) { k = String(k || ''); return k.length > 16 ? k.slice(0, 10) + '...' + k.slice(-4) : k.slice(0, 4) + '...'; }
 function checkApiKeyUI() {
-  const key = localStorage.getItem('nicheclub_api_key');
+  const key = getAnthropicKey();
   const card = document.getElementById('apiKeyCard');
   const wrap = document.getElementById('apiKeyInputWrap');
   const saved = document.getElementById('apiKeySavedMsg');
   const revealLink = document.getElementById('apiKeyRevealLink');
   if (key) {
+    document.getElementById('apiKeyMasked').textContent = maskKey(key);
     wrap.style.display = 'none'; saved.style.display = 'block';
     card.style.display = 'none'; revealLink.style.display = 'block';
   } else {
@@ -575,15 +592,26 @@ document.getElementById('apiKeyRevealLinkA').addEventListener('click', (e) => {
   document.getElementById('apiKeyRevealLink').style.display = 'none';
 });
 document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
-  const val = document.getElementById('apiKeyInput').value.trim();
+  const val = document.getElementById('apiKeyInput').value.replace(/\s+/g, '');
+  const err = document.getElementById('apiKeyErr');
   if (!val) return;
-  localStorage.setItem('nicheclub_api_key', val);
+  if (!/^sk-ant-/.test(val)) {
+    err.textContent = /^[a-f0-9]{32}$/i.test(val)
+      ? 'That looks like your ImgBB key. Paste it in Image Uploads instead. Anthropic keys start with sk-ant-'
+      : 'That doesn\'t look like an Anthropic key. They start with sk-ant- (get one at console.anthropic.com).';
+    err.style.display = 'block';
+    return;
+  }
+  err.style.display = 'none';
+  saveAnthropicKey(val);
   document.getElementById('apiKeyInput').value = '';
   checkApiKeyUI();
 });
 document.getElementById('changeApiKeyBtn').addEventListener('click', () => {
-  localStorage.removeItem('nicheclub_api_key');
-  checkApiKeyUI();
+  // Show the box for a new key; the old one stays until the new one is saved
+  document.getElementById('apiKeyInputWrap').style.display = 'block';
+  document.getElementById('apiKeySavedMsg').style.display = 'none';
+  document.getElementById('apiKeyInput').focus();
 });
 checkApiKeyUI();
 
@@ -604,6 +632,7 @@ document.getElementById('imgbbRevealLinkA').addEventListener('click', (e) => {
 document.getElementById('saveImgbbKeyBtn').addEventListener('click', () => {
   const val = document.getElementById('imgbbKeyInput').value.trim();
   if (!val) return;
+  if (/^sk-ant-/.test(val)) { alert('That\'s your Anthropic key. Paste it in the API Key card instead, the ImgBB key comes from api.imgbb.com.'); return; }
   try { localStorage.setItem('nicheclub_imgbb_key', val); } catch (e) {}
   document.getElementById('imgbbKeyInput').value = '';
   checkImgbbUI();
