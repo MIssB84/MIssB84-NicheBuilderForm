@@ -57,7 +57,7 @@ input:disabled,textarea:disabled{background:#f4eef0;color:var(--muted)}
 .money{position:relative}
 .money span{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
 .money input{padding-left:20px}
-.hide{display:none!important}
+.hide,.ctcHide{display:none!important}
 .panel{margin-top:12px;padding:12px 14px;border:1px dashed #e0c9a0;border-radius:10px;background:#fffdf8}
 .total{display:flex;justify-content:space-between;align-items:center;background:var(--gold-soft);border:1px solid #e6d3aa;border-radius:10px;padding:10px 14px;font-weight:600;color:#7d6128}
 .total b{font:700 20px Georgia,serif;color:var(--mauve)}
@@ -68,6 +68,8 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
 .rstat{font-size:12.5px;color:var(--muted)}
 .rstat.err{color:var(--req)}
 .rstat.ok{color:var(--gold);font-weight:700}
+.pax{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px}
+.pax .sub{margin:0 0 6px;color:var(--mauve)}
 #status{font-size:12.5px;color:var(--muted)}
 #status.err{color:var(--req)}
 #status.ok{color:var(--gold);font-weight:700}
@@ -115,20 +117,21 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
         </div>
         <div class="chips" id="neededChips"></div>
       </div>
-      <div class="f full"><label class="lbl" for="lossFacts">Loss Facts / Mechanism of Injury</label><textarea id="lossFacts" class="big"></textarea></div>
+      <div class="f full" data-req id="lossWrap"><label class="lbl" for="lossFacts">Loss Facts / Mechanism of Injury</label><textarea id="lossFacts" class="big"></textarea></div>
       <div class="f full">
         <span class="lbl">Impact Rating</span>
         <div class="opts">
           <label><input type="radio" name="impactMine" value="Minor">Minor</label>
           <label><input type="radio" name="impactMine" value="Moderate">Moderate</label>
           <label><input type="radio" name="impactMine" value="Major">Major</label>
+          <label><input type="radio" name="impactMine" value="TBD">TBD</label>
         </div>
       </div>
     </div>
   </div>
 
   <!-- INITIAL INJURY CONTACT -->
-  <div class="card">
+  <div class="card" id="contactCard">
     <h2>Initial Injury Contact</h2>
     <div class="grid">
       <div class="f full" data-req id="spokeWrap">
@@ -136,8 +139,10 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
         <div class="opts">
           <label><input type="radio" name="spoke" value="Claimant">Claimant</label>
           <label><input type="radio" name="spoke" value="Other">Someone else</label>
+          <label class="gold"><input type="radio" name="spoke" value="Voicemail">No contact — left voicemail</label>
         </div>
         <input type="text" id="spokeOther" class="hide" placeholder="Name and relationship (e.g. Jane Doe, spouse)" style="margin-top:6px">
+        <textarea id="vmNotes" class="hide" placeholder="Voicemail notes (optional), e.g. number called, message left" style="margin-top:6px"></textarea>
       </div>
       <div class="f">
         <span class="lbl">5 Key ISO Points Updated</span>
@@ -147,6 +152,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
         </div>
       </div>
       <div class="f"><label class="lbl" for="passengers">Passengers</label><select id="passengers"></select></div>
+      <div class="f full hide" id="paxWrap"><div id="paxList"></div></div>
       <div class="f"><label class="lbl" for="feeling">How are you feeling today (1-10)?</label><select id="feeling" class="scale"></select></div>
       <div class="f"><label class="lbl" for="pain">Pain rating (1-10)</label><select id="pain" class="scale"></select></div>
 
@@ -187,7 +193,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
   </div>
 
   <!-- INITIAL INJURY INFO -->
-  <div class="card">
+  <div class="card" id="injCard">
     <h2>Initial Injury Information</h2>
     <div class="grid">
       <div class="f full" data-req><div class="lh"><label class="lbl" for="injuryDetails">Injury Details</label><label class="na"><input type="checkbox" data-na="injuryDetails">N/A</label></div><textarea id="injuryDetails" class="big"></textarea></div>
@@ -210,7 +216,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
   </div>
 
   <!-- INSURANCE -->
-  <div class="card">
+  <div class="card" id="insCard">
     <h2>Insurance Information</h2>
     <div class="grid">
       <div class="f full" data-req>
@@ -239,7 +245,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
   </div>
 
   <!-- LOSS OF EARNINGS -->
-  <div class="card">
+  <div class="card" id="loeCard">
     <h2>Loss of Earnings</h2>
     <div class="grid">
       <div class="f full" data-req>
@@ -414,49 +420,65 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     const needed = $('neededNA').checked ? ['N/A'] :
       [...form.querySelectorAll('#neededStd input:checked')].map(c => c.value).concat(custom);
     if (needed.length) needed.forEach(x => L.push('* ' + x)); else L.push('* ');
-    L.push(line('Loss Facts/ Mechanism of Injury', v('lossFacts')));
+    if (liab !== 'Pending') L.push(line('Loss Facts/ Mechanism of Injury', v('lossFacts')));
     L.push(line('Impact Rating', r('impactMine')));
 
+    const vm = r('spoke') === 'Voicemail';
     L.push('', '-----', 'Initial Injury Contact');
-    const sp = r('spoke');
-    L.push(line('Spoke with', sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '') : sp));
-    L.push(line('5 Key ISO Points Updated', r('iso')));
-    L.push(line('How are you feeling today on a scale of 1-10?', v('feeling')));
-    L.push(line('Passengers', v('passengers')));
-    L.push(line('Impact Rating, per Claimant', r('impactClmnt')));
-    L.push(line('Airbags deployed', r('airbags')));
-    L.push(line('Seatbelt locked', r('beltLock')));
-    if (v('impactNotes')) L.push('Impact notes: ' + v('impactNotes'));
-    const sb = r('seatbelt');
-    L.push(line('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb));
-    L.push(line('Pain rating (1-10)', v('pain')));
+    if (vm) {
+      L.push('Spoke with: No contact - left voicemail');
+      if (v('vmNotes')) L.push('Voicemail notes: ' + v('vmNotes'));
+    } else {
+      const sp = r('spoke');
+      L.push(line('Spoke with', sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '') : sp));
+      L.push(line('5 Key ISO Points Updated', r('iso')));
+      L.push(line('How are you feeling today on a scale of 1-10?', v('feeling')));
+      L.push(line('Passengers', v('passengers')));
+      readPax().forEach((p, i) => { if (p.name || p.info) L.push('* Passenger ' + (i + 1) + ': ' + withNote(p.name, p.info)); });
+      L.push(line('Impact Rating, per Claimant', r('impactClmnt')));
+      L.push(line('Airbags deployed', r('airbags')));
+      L.push(line('Seatbelt locked', r('beltLock')));
+      if (v('impactNotes')) L.push('Impact notes: ' + v('impactNotes'));
+      const sb = r('seatbelt');
+      L.push(line('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb));
+      L.push(line('Pain rating (1-10)', v('pain')));
+    }
 
-    L.push('', 'Initial Injury Information');
-    L.push(line('Injury Details', naVal('injuryDetails')));
-    L.push(line('Prior Injuries/Medical history', naVal('priorHistory')));
-    L.push(line('Ambulance from Scene', withNote(r('ambulance'), v('ambulanceNotes'))));
-    L.push(line('ER location and name', naVal('er')));
-    L.push(line('Diagnostics (X-Rays/ CT/ MRI - how many & the findings?)', naVal('diagnostics')));
-    L.push(line('Initial Treatment', naVal('initialTx')));
-    L.push(line('Out of Pocket Expenses', naVal('oop')));
-    L.push(line('Future Treatment Planned', naVal('futureTx')));
+    // With a voicemail, a section left completely empty is left off the note
+    const section = (title, rows) => {
+      if (vm && rows.every(([, val]) => !val)) return;
+      L.push('', title);
+      rows.forEach(([l, val]) => L.push(line(l, val)));
+    };
+    section('Initial Injury Information', [
+      ['Injury Details', naVal('injuryDetails')],
+      ['Prior Injuries/Medical history', naVal('priorHistory')],
+      ['Ambulance from Scene', withNote(r('ambulance'), v('ambulanceNotes'))],
+      ['ER location and name', naVal('er')],
+      ['Diagnostics (X-Rays/ CT/ MRI - how many & the findings?)', naVal('diagnostics')],
+      ['Initial Treatment', naVal('initialTx')],
+      ['Out of Pocket Expenses', naVal('oop')],
+      ['Future Treatment Planned', naVal('futureTx')]
+    ]);
+    section('Insurance Information', [
+      ['Medicare or Medicaid', r('medi')],
+      ['Health Insurance / Med Pay / PIP', naVal('healthIns')],
+      ['Prop 213', v('prop213')]
+    ]);
 
-    L.push('', 'Insurance Information');
-    L.push(line('Medicare or Medicaid', r('medi')));
-    L.push(line('Health Insurance / Med Pay / PIP', naVal('healthIns')));
-    L.push(line('Prop 213', v('prop213')));
-
-    L.push('', 'Loss of Earnings');
     const loe = r('loe');
-    if (loe === 'No') {
-      L.push('No loss of earnings claimed');
-    } else if (loe === 'Yes') {
-      L.push(line('Number of Work Days Missed', naVal('daysMissed')));
-      L.push(line('Occupation', naVal('occupation')));
-      L.push(line('Hourly Rate/Salary', naVal('rate')));
-      L.push(line('Works Days a week / Works hours a day', naVal('schedule')));
-      L.push(line('Total Lost Wages', naVal('totalLW')));
-      L.push(line('Doctors note 3-5 days', naVal('drNote')));
+    if (!(vm && !loe)) {
+      L.push('', 'Loss of Earnings');
+      if (loe === 'No') {
+        L.push('No loss of earnings claimed');
+      } else if (loe === 'Yes') {
+        L.push(line('Number of Work Days Missed', naVal('daysMissed')));
+        L.push(line('Occupation', naVal('occupation')));
+        L.push(line('Hourly Rate/Salary', naVal('rate')));
+        L.push(line('Works Days a week / Works hours a day', naVal('schedule')));
+        L.push(line('Total Lost Wages', naVal('totalLW')));
+        L.push(line('Doctors note 3-5 days', naVal('drNote')));
+      }
     }
 
     L.push('-----', 'Resolution and Follow Up');
@@ -489,15 +511,38 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     return L;
   }
 
+  // ---- Passengers ----
+  let pax = [];
+  function readPax(){
+    return [...document.querySelectorAll('#paxList .pax')].map(b => ({ name: b.querySelector('.pn').value.trim(), info: b.querySelector('.pi').value.trim() }));
+  }
+  function renderPax(){
+    document.querySelectorAll('#paxList .pax').forEach((b, i) => { pax[i] = { name: b.querySelector('.pn').value, info: b.querySelector('.pi').value }; });
+    const n = parseInt(v('passengers')) || 0, list = $('paxList');
+    list.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('div'); b.className = 'pax';
+      b.innerHTML = '<span class="sub">Passenger ' + (i + 1) + '</span><div class="grid">' +
+        '<input type="text" class="pn" placeholder="Name">' +
+        '<textarea class="pi" placeholder="Info: relationship, seat, injured?, phone"></textarea></div>';
+      const saved = pax[i] || {};
+      b.querySelector('.pn').value = saved.name || '';
+      b.querySelector('.pi').value = saved.info || '';
+      list.appendChild(b);
+    }
+  }
+
   // ---- Required check ----
   function filled(wrap){
+    if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
+    if (r('spoke') === 'Voicemail' && wrap.closest('#injCard, #insCard, #loeCard')) return true;
     if (wrap.id === 'neededWrap') return !!form.querySelector('#neededStd input:checked') || custom.length > 0;
     if (wrap.id === 'oopeWrap' || wrap.id === 'lwWrap') {
       const [n, amt] = wrap.id === 'oopeWrap' ? ['oopeRes', 'oopeAmt'] : ['lwRes', 'lwAmt'];
       return r(n) === 'Amount' ? !!v(amt) : !!r(n);
     }
     if (wrap.id === 'followWrap') { const f = v('followDays'); return f === 'Other' ? !!v('followOther') : !!f; }
-    if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || (s === 'Other' && !!v('spokeOther')); }
+    if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || s === 'Voicemail' || (s === 'Other' && !!v('spokeOther')); }
     const na = wrap.querySelector('[data-na]');
     if (na && na.checked) return true;
     const radios = wrap.querySelectorAll('input[type=radio]');
@@ -510,7 +555,12 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
 
   // ---- Sync UI ----
   function sync(){
+    const vm = r('spoke') === 'Voicemail';
     $('spokeOther').classList.toggle('hide', r('spoke') !== 'Other');
+    $('vmNotes').classList.toggle('hide', !vm);
+    document.querySelectorAll('#contactCard .grid > .f:not(#spokeWrap)').forEach(f => f.classList.toggle('ctcHide', vm));
+    $('paxWrap').classList.toggle('hide', vm || !(parseInt(v('passengers')) > 0));
+    $('lossWrap').classList.toggle('hide', r('liab') === 'Pending');
     $('seatbeltOther').classList.toggle('hide', r('seatbelt') !== 'Other');
     $('followOther').classList.toggle('hide', v('followDays') !== 'Other');
     $('oopeAmtWrap').classList.toggle('hide', r('oopeRes') !== 'Amount');
@@ -553,6 +603,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     if (t.name === 'loe' && t.value === 'No' && !r('lwRes')) {
       form.querySelector('input[name="lwRes"][value="N/A"]').checked = true;
     }
+    if (t.id === 'passengers') renderPax();
     if (t.id === 'neededNA' && t.checked) { custom = []; renderChips(); }
     sync();
   });
@@ -601,7 +652,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
 
   $('clearBtn').onclick = () => {
     if (!confirm('Clear the whole form?')) return;
-    form.reset(); custom = []; renderChips();
+    form.reset(); custom = []; renderChips(); pax = []; $('paxList').innerHTML = '';
     form.querySelectorAll('textarea').forEach(t => t.style.height = '');
     document.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
     status(''); sync(); window.scrollTo({ top: 0, behavior: 'smooth' });
