@@ -65,6 +65,9 @@ aside{position:sticky;top:16px}
 aside .card{border-top-color:var(--gold)}
 pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:calc(100vh - 180px);overflow:auto;margin:0 0 12px}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rstat{font-size:12.5px;color:var(--muted)}
+.rstat.err{color:var(--req)}
+.rstat.ok{color:var(--gold);font-weight:700}
 #status{font-size:12.5px;color:var(--muted)}
 #status.err{color:var(--req)}
 #status.ok{color:var(--gold);font-weight:700}
@@ -288,10 +291,10 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
   </div>
 
   <!-- RESERVES -->
-  <div class="card">
+  <div class="card" id="resCard">
     <h2>Reserves</h2>
     <div class="grid">
-      <div class="f full">
+      <div class="f full" data-req>
         <span class="lbl">Tier</span>
         <div class="opts">
           <label><input type="radio" name="tier" value="1">Tier 1</label>
@@ -300,11 +303,11 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
         </div>
         <div class="hint">Picking a tier fills in the defaults. You can change any amount below.</div>
       </div>
-      <div class="f"><label class="lbl" for="medAmt">Medicals (up to)</label><div class="money"><span>$</span><input type="text" id="medAmt" inputmode="decimal"></div></div>
-      <div class="f"><label class="lbl" for="medDays">Medicals — number of days</label><input type="number" id="medDays" min="1" step="1" inputmode="numeric"></div>
-      <div class="f"><label class="lbl" for="gensAmt">Gens (up to)</label><div class="money"><span>$</span><input type="text" id="gensAmt" inputmode="decimal"></div></div>
+      <div class="f" data-req><label class="lbl" for="medAmt">Medicals (up to)</label><div class="money"><span>$</span><input type="text" id="medAmt" inputmode="decimal"></div></div>
+      <div class="f" data-req><label class="lbl" for="medDays">Medicals — number of days</label><input type="number" id="medDays" min="1" step="1" inputmode="numeric"></div>
+      <div class="f" data-req><label class="lbl" for="gensAmt">Gens (up to)</label><div class="money"><span>$</span><input type="text" id="gensAmt" inputmode="decimal"></div></div>
       <div class="f"></div>
-      <div class="f">
+      <div class="f" data-req id="oopeWrap">
         <span class="lbl">OOPE</span>
         <div class="opts">
           <label><input type="radio" name="oopeRes" value="TBD">TBD</label>
@@ -313,7 +316,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
         </div>
         <div class="money hide" id="oopeAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="oopeAmt" inputmode="decimal"></div>
       </div>
-      <div class="f">
+      <div class="f" data-req id="lwWrap">
         <span class="lbl">Lost wages</span>
         <div class="opts">
           <label><input type="radio" name="lwRes" value="TBD">TBD</label>
@@ -323,6 +326,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
         <div class="money hide" id="lwAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="lwAmt" inputmode="decimal"></div>
       </div>
       <div class="full total"><span>Reserve Total</span><b id="resTotal">$0</b></div>
+      <div class="full actions"><button type="button" class="btn" id="copyResBtn">Copy reserves only</button><span id="resStatus" class="rstat"></span></div>
     </div>
   </div>
 
@@ -334,6 +338,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     <pre id="out"></pre>
     <div class="actions">
       <button type="button" class="btn" id="copyBtn">Copy note</button>
+      <button type="button" class="btn ghost" id="copyResBtn2">Copy reserves only</button>
       <button type="button" class="btn ghost" id="clearBtn">Clear form</button>
       <span id="status"></span>
     </div>
@@ -462,6 +467,12 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     if (v('notes')) L.push('Notes: ' + v('notes'));
 
     L.push('-----', 'Reserves');
+    L.push(...buildReserves());
+    return L.join('\n');
+  }
+
+  function buildReserves(){
+    const L = [];
     const tier = r('tier');
     L.push(tier ? 'Tier ' + tier : 'Tier');
     const R = reserves(), days = v('medDays');
@@ -470,12 +481,16 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     L.push(line('Lost wages', R.lw.text));
     L.push(line('Gens', v('gensAmt') ? 'Up to ' + money(R.gens) : ''));
     L.push(line('TOTAL', R.total ? money(R.total) : ''));
-    return L.join('\n');
+    return L;
   }
 
   // ---- Required check ----
   function filled(wrap){
     if (wrap.id === 'neededWrap') return !!form.querySelector('#neededStd input:checked') || custom.length > 0;
+    if (wrap.id === 'oopeWrap' || wrap.id === 'lwWrap') {
+      const [n, amt] = wrap.id === 'oopeWrap' ? ['oopeRes', 'oopeAmt'] : ['lwRes', 'lwAmt'];
+      return r(n) === 'Amount' ? !!v(amt) : !!r(n);
+    }
     if (wrap.id === 'followWrap') { const f = v('followDays'); return f === 'Other' ? !!v('followOther') : !!f; }
     if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || (s === 'Other' && !!v('spokeOther')); }
     const na = wrap.querySelector('[data-na]');
@@ -541,6 +556,32 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
 
   const status = (msg, cls) => { const s = $('status'); s.textContent = msg; s.className = cls || ''; };
 
+  async function toClipboard(text){
+    try { await navigator.clipboard.writeText(text); }
+    catch (err) {
+      const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t);
+      t.select(); document.execCommand('copy'); t.remove();
+    }
+  }
+
+  async function copyReserves(){
+    const rs = $('resStatus');
+    const missing = [...document.querySelectorAll('#resCard [data-req]')].filter(w => !filled(w));
+    missing.forEach(w => w.classList.add('missing'));
+    if (missing.length) {
+      rs.textContent = 'Fill in the reserves first'; rs.className = 'rstat err';
+      status('Reserves aren\'t finished', 'err');
+      if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    await toClipboard(buildReserves().join('\n'));
+    rs.textContent = 'Reserves copied!'; rs.className = 'rstat ok';
+    status('Reserves copied!', 'ok');
+    setTimeout(() => { rs.textContent = ''; status(''); }, 2500);
+  }
+  $('copyResBtn').onclick = copyReserves;
+  $('copyResBtn2').onclick = copyReserves;
+
   $('copyBtn').onclick = async () => {
     const missing = [...form.querySelectorAll('[data-req]')].filter(w => !filled(w));
     missing.forEach(w => w.classList.add('missing'));
@@ -549,12 +590,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
       if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    const text = build();
-    try { await navigator.clipboard.writeText(text); }
-    catch (err) {
-      const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t);
-      t.select(); document.execCommand('copy'); t.remove();
-    }
+    await toClipboard(build());
     status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
   };
 
