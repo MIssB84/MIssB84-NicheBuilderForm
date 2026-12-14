@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BI New File Review</title>
+<style>
+:root{
+  --bg:#f6eef0;--card:#fffbfb;--ink:#3e2c35;--muted:#8a7480;--line:#ecdde2;
+  --mauve:#9c6278;--rose:#c9909f;--soft:#f6e6eb;--gold:#b8924a;--gold-soft:#f5ecd9;--req:#b3415c
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{max-width:1400px;margin:0 auto;padding:26px 24px 6px}
+h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0;color:var(--mauve)}
+h1::after{content:"";display:block;width:72px;height:2px;background:var(--gold);margin-top:10px}
+header p{margin:10px 0 0;color:var(--muted)}
+.wrap{max-width:1400px;margin:0 auto;padding:14px 24px 40px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:22px;align-items:start}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--rose);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(156,98,120,.06)}
+.card h2{font:600 16px Georgia,"Times New Roman",serif;color:var(--mauve);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.card h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+.full{grid-column:1/-1}
+.f{padding:3px;border-radius:8px;transition:background .2s}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.lbl{display:block;font-weight:600;font-size:12.5px}
+.f>.lbl{margin-bottom:4px}
+.sub{font-weight:600;font-size:12px;color:var(--muted);margin:10px 0 4px;display:block}
+input[type=text],input[type=number],select,textarea{width:100%;padding:7px 9px;border:1px solid #e0cdd4;border-radius:7px;font:inherit;background:#fff;color:inherit}
+textarea{min-height:36px;resize:vertical;overflow:hidden;line-height:1.4}
+textarea.big{min-height:64px}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--soft);border-color:var(--rose)}
+input:disabled,textarea:disabled{background:#f4eef0;color:var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid #e0cdd4;border-radius:999px;cursor:pointer;user-select:none;font-size:13px;background:#fff}
+.opts input{margin:0;accent-color:var(--mauve)}
+.opts label:has(input:checked){background:var(--soft);border-color:var(--mauve);color:var(--mauve);font-weight:600}
+.opts label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.opts label.gold:has(input:checked){background:var(--gold-soft);border-color:var(--gold);color:#7d6128}
+.row{display:flex;gap:8px;align-items:center}
+.row>input,.row>.money{flex:1}
+.na{white-space:nowrap;font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--muted);cursor:pointer;font-weight:500}
+.na input{accent-color:var(--gold);margin:0}
+.na:has(input:checked){color:var(--gold);font-weight:700}
+.req::after{content:" *";color:var(--req)}
+.missing{background:#fbe7ec;outline:2px solid #e8a5b6}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--gold-soft);color:#7d6128;border:1px solid #e6d3aa;border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px;display:inline-flex;gap:2px;align-items:center}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 5px}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--mauve);background:var(--mauve);color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+.btn:hover{background:#8a5269}
+.btn.ghost{background:#fff;color:var(--ink);border-color:#e0cdd4;box-shadow:none}
+.btn.ghost:hover{border-color:var(--gold)}
+.money{position:relative}
+.money span{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.money input{padding-left:20px}
+.hide{display:none!important}
+.panel{margin-top:12px;padding:12px 14px;border:1px dashed #e0c9a0;border-radius:10px;background:#fffdf8}
+.total{display:flex;justify-content:space-between;align-items:center;background:var(--gold-soft);border:1px solid #e6d3aa;border-radius:10px;padding:10px 14px;font-weight:600;color:#7d6128}
+.total b{font:700 20px Georgia,serif;color:var(--mauve)}
+aside{position:sticky;top:16px}
+aside .card{border-top-color:var(--gold)}
+pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:calc(100vh - 180px);overflow:auto;margin:0 0 12px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#status{font-size:12.5px;color:var(--muted)}
+#status.err{color:var(--req)}
+#status.ok{color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bodily Injury — New File Review</h1>
+  <p>Fill it in, then copy your note. Fields marked <span style="color:var(--req)">*</span> need an answer or N/A. Text boxes grow as you type. Nothing is saved or sent anywhere.</p>
+</header>
+
+<div class="wrap">
+<form id="form" autocomplete="off">
+
+  <!-- FILE REVIEW -->
+  <div class="card">
+    <h2>New File Review</h2>
+    <div class="grid">
+      <div class="f full">
+        <span class="lbl">Liability</span>
+        <div class="opts">
+          <label><input type="radio" name="liab" value="Pending">Pending</label>
+          <label><input type="radio" name="liab" value="100% adverse to Insured">100% adverse to Insured</label>
+          <label><input type="radio" name="liab" value="Denied">Denied</label>
+        </div>
+      </div>
+      <div class="f"><label class="lbl" for="policyState">Policy State</label><select id="policyState" class="states"></select></div>
+      <div class="f"><label class="lbl" for="lossState">Loss State</label><select id="lossState" class="states"></select></div>
+      <div class="f full" data-req id="neededWrap">
+        <span class="lbl">Needed from Claimant Prior to Call</span>
+        <div class="opts" id="neededStd">
+          <label><input type="checkbox" value="DOB">DOB</label>
+          <label><input type="checkbox" value="SSN">SSN</label>
+          <label><input type="checkbox" value="Address">Address</label>
+          <label><input type="checkbox" value="Gender">Gender</label>
+          <label><input type="checkbox" value="Email">Email</label>
+          <label class="gold"><input type="checkbox" id="neededNA" value="N/A">N/A — nothing needed</label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="neededNew" placeholder="Add another item, then press Enter">
+          <button type="button" class="btn ghost" id="neededAdd">Add</button>
+        </div>
+        <div class="chips" id="neededChips"></div>
+      </div>
+      <div class="f full"><label class="lbl" for="lossFacts">Loss Facts / Mechanism of Injury</label><textarea id="lossFacts" class="big"></textarea></div>
+      <div class="f full">
+        <span class="lbl">Impact Rating</span>
+        <div class="opts">
+          <label><input type="radio" name="impactMine" value="Minor">Minor</label>
+          <label><input type="radio" name="impactMine" value="Moderate">Moderate</label>
+          <label><input type="radio" name="impactMine" value="Major">Major</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INITIAL INJURY CONTACT -->
+  <div class="card">
+    <h2>Initial Injury Contact</h2>
+    <div class="grid">
+      <div class="f full" data-req id="spokeWrap">
+        <span class="lbl">Spoke with</span>
+        <div class="opts">
+          <label><input type="radio" name="spoke" value="Claimant">Claimant</label>
+          <label><input type="radio" name="spoke" value="Other">Someone else</label>
+        </div>
+        <input type="text" id="spokeOther" class="hide" placeholder="Name and relationship (e.g. Jane Doe, spouse)" style="margin-top:6px">
+      </div>
+      <div class="f">
+        <span class="lbl">5 Key ISO Points Updated</span>
+        <div class="opts">
+          <label><input type="radio" name="iso" value="Yes">Yes</label>
+          <label><input type="radio" name="iso" value="No">No</label>
+        </div>
+      </div>
+      <div class="f"><label class="lbl" for="passengers">Passengers</label><select id="passengers"></select></div>
+      <div class="f"><label class="lbl" for="feeling">How are you feeling today (1-10)?</label><select id="feeling" class="scale"></select></div>
+      <div class="f"><label class="lbl" for="pain">Pain rating (1-10)</label><select id="pain" class="scale"></select></div>
+
+      <div class="f full">
+        <span class="lbl">Impact Rating, per Claimant</span>
+        <div class="opts">
+          <label><input type="radio" name="impactClmnt" value="Minor">Minor</label>
+          <label><input type="radio" name="impactClmnt" value="Moderate">Moderate</label>
+          <label><input type="radio" name="impactClmnt" value="Major">Major</label>
+        </div>
+        <span class="sub">Airbags deployed</span>
+        <div class="opts">
+          <label><input type="radio" name="airbags" value="Yes">Yes</label>
+          <label><input type="radio" name="airbags" value="No">No</label>
+          <label><input type="radio" name="airbags" value="Unknown">Unknown</label>
+        </div>
+        <span class="sub">Seatbelt locked</span>
+        <div class="opts">
+          <label><input type="radio" name="beltLock" value="Yes">Yes</label>
+          <label><input type="radio" name="beltLock" value="No">No</label>
+          <label><input type="radio" name="beltLock" value="Unknown">Unknown</label>
+        </div>
+        <span class="sub">Impact notes (optional)</span>
+        <textarea id="impactNotes"></textarea>
+      </div>
+
+      <div class="f full">
+        <span class="lbl">Wearing a seatbelt</span>
+        <div class="opts">
+          <label><input type="radio" name="seatbelt" value="Yes">Yes</label>
+          <label><input type="radio" name="seatbelt" value="No">No</label>
+          <label><input type="radio" name="seatbelt" value="N/A">N/A</label>
+          <label><input type="radio" name="seatbelt" value="Other">Other</label>
+        </div>
+        <textarea id="seatbeltOther" class="hide" placeholder="Type your own answer" style="margin-top:6px"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- INITIAL INJURY INFO -->
+  <div class="card">
+    <h2>Initial Injury Information</h2>
+    <div class="grid">
+      <div class="f full" data-req><div class="lh"><label class="lbl" for="injuryDetails">Injury Details</label><label class="na"><input type="checkbox" data-na="injuryDetails">N/A</label></div><textarea id="injuryDetails" class="big"></textarea></div>
+      <div class="f full" data-req><div class="lh"><label class="lbl" for="priorHistory">Prior Injuries / Medical history</label><label class="na"><input type="checkbox" data-na="priorHistory">N/A</label></div><textarea id="priorHistory" class="big"></textarea></div>
+      <div class="f" data-req>
+        <span class="lbl">Ambulance from Scene</span>
+        <div class="opts">
+          <label><input type="radio" name="ambulance" value="Yes">Yes</label>
+          <label><input type="radio" name="ambulance" value="No">No</label>
+          <label><input type="radio" name="ambulance" value="N/A">N/A</label>
+        </div>
+        <textarea id="ambulanceNotes" placeholder="Details (optional)" style="margin-top:6px"></textarea>
+      </div>
+      <div class="f" data-req><div class="lh"><label class="lbl" for="er">ER location and name</label><label class="na"><input type="checkbox" data-na="er">N/A</label></div><textarea id="er"></textarea></div>
+      <div class="f full" data-req><div class="lh"><label class="lbl" for="diagnostics">Diagnostics (X-Rays / CT / MRI — how many & the findings?)</label><label class="na"><input type="checkbox" data-na="diagnostics">N/A</label></div><textarea id="diagnostics" class="big"></textarea></div>
+      <div class="f full" data-req><div class="lh"><label class="lbl" for="initialTx">Initial Treatment</label><label class="na"><input type="checkbox" data-na="initialTx">N/A</label></div><textarea id="initialTx" class="big"></textarea></div>
+      <div class="f" data-req><div class="lh"><label class="lbl" for="oop">Out of Pocket Expenses</label><label class="na"><input type="checkbox" data-na="oop">N/A</label></div><textarea id="oop"></textarea></div>
+      <div class="f" data-req><div class="lh"><label class="lbl" for="futureTx">Future Treatment Planned</label><label class="na"><input type="checkbox" data-na="futureTx">N/A</label></div><textarea id="futureTx"></textarea></div>
+    </div>
+  </div>
+
+  <!-- INSURANCE -->
+  <div class="card">
+    <h2>Insurance Information</h2>
+    <div class="grid">
+      <div class="f full" data-req>
+        <span class="lbl">Medicare or Medicaid</span>
+        <div class="opts">
+          <label><input type="radio" name="medi" value="Medicare">Medicare</label>
+          <label><input type="radio" name="medi" value="Medicaid">Medicaid</label>
+          <label><input type="radio" name="medi" value="Both (Medicare & Medicaid)">Both</label>
+          <label><input type="radio" name="medi" value="No">No</label>
+          <label><input type="radio" name="medi" value="N/A">N/A</label>
+        </div>
+      </div>
+      <div class="f" data-req><div class="lh"><label class="lbl" for="healthIns">Health Insurance / Med Pay / PIP</label><label class="na"><input type="checkbox" data-na="healthIns">N/A</label></div><textarea id="healthIns"></textarea></div>
+      <div class="f" data-req>
+        <label class="lbl" for="prop213">Prop 213</label>
+        <select id="prop213">
+          <option value=""></option>
+          <option>Ruled out</option>
+          <option>Prop 213 is applicable</option>
+          <option>Pending</option>
+          <option>TBD</option>
+          <option>N/A</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOSS OF EARNINGS -->
+  <div class="card">
+    <h2>Loss of Earnings</h2>
+    <div class="grid">
+      <div class="f full" data-req>
+        <span class="lbl">Loss of earnings claimed?</span>
+        <div class="opts">
+          <label><input type="radio" name="loe" value="Yes">Yes</label>
+          <label><input type="radio" name="loe" value="No">No</label>
+        </div>
+      </div>
+    </div>
+    <div class="grid hide" id="loeFields" style="margin-top:12px">
+      <div class="f"><div class="lh"><label class="lbl" for="daysMissed">Number of Work Days Missed</label><label class="na"><input type="checkbox" data-na="daysMissed">N/A</label></div><textarea id="daysMissed"></textarea></div>
+      <div class="f"><div class="lh"><label class="lbl" for="occupation">Occupation</label><label class="na"><input type="checkbox" data-na="occupation">N/A</label></div><textarea id="occupation"></textarea></div>
+      <div class="f"><div class="lh"><label class="lbl" for="rate">Hourly Rate / Salary</label><label class="na"><input type="checkbox" data-na="rate">N/A</label></div><textarea id="rate"></textarea></div>
+      <div class="f"><div class="lh"><label class="lbl" for="schedule">Work Days a week / Work hours a day</label><label class="na"><input type="checkbox" data-na="schedule">N/A</label></div><textarea id="schedule"></textarea></div>
+      <div class="f"><div class="lh"><label class="lbl" for="totalLW">Total Lost Wages</label><label class="na"><input type="checkbox" data-na="totalLW">N/A</label></div><textarea id="totalLW"></textarea></div>
+      <div class="f"><div class="lh"><label class="lbl" for="drNote">Doctor's note 3-5 days</label><label class="na"><input type="checkbox" data-na="drNote">N/A</label></div><textarea id="drNote"></textarea></div>
+    </div>
+  </div>
+
+  <!-- RESOLUTION -->
+  <div class="card">
+    <h2>Resolution and Follow Up</h2>
+    <div class="grid">
+      <div class="f full" data-req>
+        <span class="lbl">OEMR / Early Resolution offered</span>
+        <div class="opts">
+          <label><input type="radio" name="oemr" value="Yes">Yes</label>
+          <label><input type="radio" name="oemr" value="No">No</label>
+        </div>
+        <div class="panel hide" id="oemrPanel">
+          <div class="hint" style="margin:0 0 10px">Amounts considered up to. Leave any blank to skip it.</div>
+          <div class="grid">
+            <div class="f"><label class="lbl" for="oSpecials">Specials</label><div class="money"><span>$</span><input type="text" id="oSpecials" inputmode="decimal"></div></div>
+            <div class="f"><label class="lbl" for="oOope">OOPE</label><div class="money"><span>$</span><input type="text" id="oOope" inputmode="decimal"></div></div>
+            <div class="f"><label class="lbl" for="oLw">Lost wages</label><div class="money"><span>$</span><input type="text" id="oLw" inputmode="decimal"></div></div>
+            <div class="f"><label class="lbl" for="oGens">Gens</label><div class="money"><span>$</span><input type="text" id="oGens" inputmode="decimal"></div></div>
+            <div class="full total"><span>Amount paid to claimant today <span style="font-weight:400;font-size:12px">(OOPE + Lost wages + Gens)</span></span><b id="oTotal">$0</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="f" data-req id="followWrap">
+        <label class="lbl" for="followDays">Next Follow up</label>
+        <select id="followDays"></select>
+        <textarea id="followOther" class="hide" placeholder="Type your own follow up" style="margin-top:6px"></textarea>
+      </div>
+      <div class="f full">
+        <label class="lbl" for="notes">Notes</label>
+        <textarea id="notes" class="big" placeholder="Optional. Left off the note if blank."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESERVES -->
+  <div class="card">
+    <h2>Reserves</h2>
+    <div class="grid">
+      <div class="f full">
+        <span class="lbl">Tier</span>
+        <div class="opts">
+          <label><input type="radio" name="tier" value="1">Tier 1</label>
+          <label><input type="radio" name="tier" value="2">Tier 2</label>
+          <label><input type="radio" name="tier" value="3">Tier 3</label>
+        </div>
+        <div class="hint">Picking a tier fills in the defaults. You can change any amount below.</div>
+      </div>
+      <div class="f"><label class="lbl" for="medAmt">Medicals (up to)</label><div class="money"><span>$</span><input type="text" id="medAmt" inputmode="decimal"></div></div>
+      <div class="f"><label class="lbl" for="medDays">Medicals — number of days</label><input type="number" id="medDays" min="1" step="1" inputmode="numeric"></div>
+      <div class="f"><label class="lbl" for="gensAmt">Gens (up to)</label><div class="money"><span>$</span><input type="text" id="gensAmt" inputmode="decimal"></div></div>
+      <div class="f"></div>
+      <div class="f">
+        <span class="lbl">OOPE</span>
+        <div class="opts">
+          <label><input type="radio" name="oopeRes" value="TBD">TBD</label>
+          <label><input type="radio" name="oopeRes" value="N/A">N/A</label>
+          <label><input type="radio" name="oopeRes" value="Amount">Amount</label>
+        </div>
+        <div class="money hide" id="oopeAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="oopeAmt" inputmode="decimal"></div>
+      </div>
+      <div class="f">
+        <span class="lbl">Lost wages</span>
+        <div class="opts">
+          <label><input type="radio" name="lwRes" value="TBD">TBD</label>
+          <label><input type="radio" name="lwRes" value="N/A">N/A</label>
+          <label><input type="radio" name="lwRes" value="Amount">Amount</label>
+        </div>
+        <div class="money hide" id="lwAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="lwAmt" inputmode="decimal"></div>
+      </div>
+      <div class="full total"><span>Reserve Total</span><b id="resTotal">$0</b></div>
+    </div>
+  </div>
+
+</form>
+
+<aside>
+  <div class="card">
+    <h2>Your Note</h2>
+    <pre id="out"></pre>
+    <div class="actions">
+      <button type="button" class="btn" id="copyBtn">Copy note</button>
+      <button type="button" class="btn ghost" id="clearBtn">Clear form</button>
+      <span id="status"></span>
+    </div>
+  </div>
+</aside>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const form = $('form');
+  const v = id => $(id).value.trim();
+  const r = name => { const e = form.querySelector('input[name="' + name + '"]:checked'); return e ? e.value : ''; };
+  const line = (label, val) => val ? label + ': ' + val : label + ':';
+  const TIERS = { '1': [5000, 60, 2500], '2': [10000, 60, 2500], '3': [15000, 60, 2500] };
+  let custom = [];
+
+  // ---- Dropdown options ----
+  const MAIN = ['CA','AZ','AK','HI','WA','OR','ID'];
+  const ALL = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+  const opt = s => '<option value="' + s + '">' + s + ' — ' + ALL[s] + '</option>';
+  const stateHTML = '<option value=""></option><optgroup label="My states">' + MAIN.map(opt).join('') +
+    '</optgroup><optgroup label="All other states">' + Object.keys(ALL).filter(s => !MAIN.includes(s)).map(opt).join('') + '</optgroup>';
+  document.querySelectorAll('select.states').forEach(s => s.innerHTML = stateHTML);
+  document.querySelectorAll('select.scale').forEach(s => {
+    s.innerHTML = '<option value=""></option>' + Array.from({length:10}, (_, i) => '<option>' + (i + 1) + '</option>').join('');
+  });
+  $('passengers').innerHTML = '<option value=""></option><option>None</option>' + Array.from({length:10}, (_, i) => '<option>' + (i + 1) + '</option>').join('');
+
+  $('followDays').innerHTML = '<option value=""></option><option value="N/A">N/A — no follow up needed</option>' +
+    Array.from({length:30}, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + (i ? ' days' : ' day') + '</option>').join('') +
+    '<option value="Other">Type my own…</option>';
+
+  // Required markers
+  document.querySelectorAll('[data-req] > .lbl, [data-req] > .lh > .lbl').forEach(l => l.classList.add('req'));
+
+  // ---- Helpers ----
+  const num = id => { const n = parseFloat($(id).value.replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; };
+  const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const naVal = id => { const c = form.querySelector('[data-na="' + id + '"]'); return c && c.checked ? 'N/A' : v(id); };
+  const withNote = (main, note) => main && note ? main + ' - ' + note : (main || note);
+
+  function grow(t){ t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+
+  function resChoice(name, amtId){
+    const c = r(name);
+    if (c === 'Amount') { const n = num(amtId); return { text: v(amtId) ? money(n) : '', amt: n }; }
+    return { text: c, amt: 0 };
+  }
+  function reserves(){
+    const med = num('medAmt'), gens = num('gensAmt');
+    const oope = resChoice('oopeRes', 'oopeAmt'), lw = resChoice('lwRes', 'lwAmt');
+    return { med, gens, oope, lw, total: med + gens + oope.amt + lw.amt };
+  }
+  const OEMR = [['oSpecials','Specials'],['oOope','OOPE'],['oLw','Lost wages'],['oGens','Gens']];
+  // Specials are paid to the provider on the back end, so they're not part of today's payment
+  const oemrTotal = () => OEMR.filter(([id]) => id !== 'oSpecials').reduce((s, [id]) => s + num(id), 0);
+
+  // ---- Build note ----
+  function build(){
+    const L = [];
+    const liab = r('liab');
+    L.push('Bodily Injury Adjuster New File Review');
+    L.push(line('Liability', liab === '100% adverse to Insured' ? '100% adverse to Insured. I am in alignment.' : liab));
+    const ps = v('policyState'), ls = v('lossState');
+    L.push(line('Policy State/Loss State', (ps || ls) ? ps + '/' + ls : ''));
+    L.push('Needed from Claimant Prior to Call:');
+    const needed = $('neededNA').checked ? ['N/A'] :
+      [...form.querySelectorAll('#neededStd input:checked')].map(c => c.value).concat(custom);
+    if (needed.length) needed.forEach(x => L.push('* ' + x)); else L.push('* ');
+    L.push(line('Loss Facts/ Mechanism of Injury', v('lossFacts')));
+    L.push(line('Impact Rating', r('impactMine')));
+
+    L.push('', '-----', 'Initial Injury Contact');
+    const sp = r('spoke');
+    L.push(line('Spoke with', sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '') : sp));
+    L.push(line('5 Key ISO Points Updated', r('iso')));
+    L.push(line('How are you feeling today on a scale of 1-10?', v('feeling')));
+    L.push(line('Passengers', v('passengers')));
+    L.push(line('Impact Rating, per Claimant', r('impactClmnt')));
+    L.push(line('Airbags deployed', r('airbags')));
+    L.push(line('Seatbelt locked', r('beltLock')));
+    if (v('impactNotes')) L.push('Impact notes: ' + v('impactNotes'));
+    const sb = r('seatbelt');
+    L.push(line('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb));
+    L.push(line('Pain rating (1-10)', v('pain')));
+
+    L.push('', 'Initial Injury Information');
+    L.push(line('Injury Details', naVal('injuryDetails')));
+    L.push(line('Prior Injuries/Medical history', naVal('priorHistory')));
+    L.push(line('Ambulance from Scene', withNote(r('ambulance'), v('ambulanceNotes'))));
+    L.push(line('ER location and name', naVal('er')));
+    L.push(line('Diagnostics (X-Rays/ CT/ MRI - how many & the findings?)', naVal('diagnostics')));
+    L.push(line('Initial Treatment', naVal('initialTx')));
+    L.push(line('Out of Pocket Expenses', naVal('oop')));
+    L.push(line('Future Treatment Planned', naVal('futureTx')));
+
+    L.push('', 'Insurance Information');
+    L.push(line('Medicare or Medicaid', r('medi')));
+    L.push(line('Health Insurance / Med Pay / PIP', naVal('healthIns')));
+    L.push(line('Prop 213', v('prop213')));
+
+    L.push('', 'Loss of Earnings');
+    const loe = r('loe');
+    if (loe === 'No') {
+      L.push('No loss of earnings claimed');
+    } else if (loe === 'Yes') {
+      L.push(line('Number of Work Days Missed', naVal('daysMissed')));
+      L.push(line('Occupation', naVal('occupation')));
+      L.push(line('Hourly Rate/Salary', naVal('rate')));
+      L.push(line('Works Days a week / Works hours a day', naVal('schedule')));
+      L.push(line('Total Lost Wages', naVal('totalLW')));
+      L.push(line('Doctors note 3-5 days', naVal('drNote')));
+    }
+
+    L.push('-----', 'Resolution and Follow Up');
+    const oemr = r('oemr');
+    L.push(line('OEMR/Early Resolution offered', oemr));
+    if (oemr === 'Yes') {
+      OEMR.forEach(([id, label]) => { if (v(id)) L.push(label + ' considered: Up to ' + money(num(id))); });
+      L.push('Amount paid to claimant today: ' + money(oemrTotal()));
+    }
+    const fd = v('followDays');
+    const fdText = fd === 'Other' ? v('followOther') : (fd === 'N/A' || !fd) ? fd : fd + (fd === '1' ? ' day' : ' days');
+    L.push(line('Next Follow up', fdText));
+    if (v('notes')) L.push('Notes: ' + v('notes'));
+
+    L.push('-----', 'Reserves');
+    const tier = r('tier');
+    L.push(tier ? 'Tier ' + tier : 'Tier');
+    const R = reserves(), days = v('medDays');
+    L.push(line('Medicals', v('medAmt') ? 'Up to ' + money(R.med) + (days ? ' for ' + days + ' days' : '') : ''));
+    L.push(line('OOPE', R.oope.text));
+    L.push(line('Lost wages', R.lw.text));
+    L.push(line('Gens', v('gensAmt') ? 'Up to ' + money(R.gens) : ''));
+    L.push(line('TOTAL', R.total ? money(R.total) : ''));
+    return L.join('\n');
+  }
+
+  // ---- Required check ----
+  function filled(wrap){
+    if (wrap.id === 'neededWrap') return !!form.querySelector('#neededStd input:checked') || custom.length > 0;
+    if (wrap.id === 'followWrap') { const f = v('followDays'); return f === 'Other' ? !!v('followOther') : !!f; }
+    if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || (s === 'Other' && !!v('spokeOther')); }
+    const na = wrap.querySelector('[data-na]');
+    if (na && na.checked) return true;
+    const radios = wrap.querySelectorAll('input[type=radio]');
+    if (radios.length) return [...radios].some(x => x.checked);
+    const sel = wrap.querySelector('select');
+    if (sel) return !!sel.value;
+    const t = wrap.querySelector('input[type=text],input[type=number],textarea');
+    return !!(t && t.value.trim());
+  }
+
+  // ---- Sync UI ----
+  function sync(){
+    $('spokeOther').classList.toggle('hide', r('spoke') !== 'Other');
+    $('seatbeltOther').classList.toggle('hide', r('seatbelt') !== 'Other');
+    $('followOther').classList.toggle('hide', v('followDays') !== 'Other');
+    $('oopeAmtWrap').classList.toggle('hide', r('oopeRes') !== 'Amount');
+    $('lwAmtWrap').classList.toggle('hide', r('lwRes') !== 'Amount');
+    $('loeFields').classList.toggle('hide', r('loe') !== 'Yes');
+    $('oemrPanel').classList.toggle('hide', r('oemr') !== 'Yes');
+    form.querySelectorAll('[data-na]').forEach(c => { $(c.dataset.na).disabled = c.checked; });
+    const naNeeded = $('neededNA').checked;
+    form.querySelectorAll('#neededStd input:not(#neededNA)').forEach(c => { c.disabled = naNeeded; if (naNeeded) c.checked = false; });
+    $('neededNew').disabled = naNeeded; $('neededAdd').disabled = naNeeded;
+    form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
+    $('resTotal').textContent = money(reserves().total);
+    $('oTotal').textContent = money(oemrTotal());
+    $('out').textContent = build();
+  }
+
+  function renderChips(){
+    $('neededChips').innerHTML = '';
+    custom.forEach((t, i) => {
+      const c = document.createElement('span'); c.className = 'chip'; c.textContent = t;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = 'Remove';
+      b.onclick = () => { custom.splice(i, 1); renderChips(); sync(); };
+      c.appendChild(b); $('neededChips').appendChild(c);
+    });
+  }
+  function addNeeded(){
+    const t = v('neededNew'); if (!t) return;
+    custom.push(t); $('neededNew').value = ''; renderChips(); sync();
+  }
+
+  // ---- Events ----
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); sync(); });
+  form.addEventListener('change', e => {
+    const t = e.target;
+    if (t.name === 'tier') {
+      const [m, d, g] = TIERS[t.value];
+      $('medAmt').value = m.toLocaleString('en-US'); $('medDays').value = d; $('gensAmt').value = g.toLocaleString('en-US');
+    }
+    if (t.name === 'loe' && t.value === 'No' && !r('lwRes')) {
+      form.querySelector('input[name="lwRes"][value="N/A"]').checked = true;
+    }
+    if (t.id === 'neededNA' && t.checked) { custom = []; renderChips(); }
+    sync();
+  });
+  $('neededAdd').onclick = addNeeded;
+  $('neededNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNeeded(); } });
+
+  const status = (msg, cls) => { const s = $('status'); s.textContent = msg; s.className = cls || ''; };
+
+  $('copyBtn').onclick = async () => {
+    const missing = [...form.querySelectorAll('[data-req]')].filter(w => !filled(w));
+    missing.forEach(w => w.classList.add('missing'));
+    if (missing.length) {
+      status(missing.length + ' required field' + (missing.length > 1 ? 's' : '') + ' still empty', 'err');
+      if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const text = build();
+    try { await navigator.clipboard.writeText(text); }
+    catch (err) {
+      const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t);
+      t.select(); document.execCommand('copy'); t.remove();
+    }
+    status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
+  };
+
+  $('clearBtn').onclick = () => {
+    if (!confirm('Clear the whole form?')) return;
+    form.reset(); custom = []; renderChips();
+    form.querySelectorAll('textarea').forEach(t => t.style.height = '');
+    document.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
+    status(''); sync(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  sync();
+})();
+</script>
+</body>
+</html>
