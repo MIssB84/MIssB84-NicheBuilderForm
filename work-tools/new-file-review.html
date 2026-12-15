@@ -63,7 +63,13 @@ input:disabled,textarea:disabled{background:#f4eef0;color:var(--muted)}
 .total b{font:700 20px Georgia,serif;color:var(--mauve)}
 aside{position:sticky;top:16px}
 aside .card{border-top-color:var(--gold)}
-pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:calc(100vh - 180px);overflow:auto;margin:0 0 12px}
+#out{position:relative;white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 6px;max-height:calc(100vh - 230px);overflow:auto;margin:0 0 12px;outline:none;cursor:text}
+#out:focus{border-color:var(--rose);box-shadow:0 0 0 3px var(--soft)}
+#out > div{padding:0 6px;border-left:3px solid transparent;border-radius:3px;min-height:1.5em}
+#out > div.hl{background:var(--gold-soft);border-left-color:var(--gold)}
+.edited{display:none;font-size:12px;background:var(--soft);border:1px solid #e8c4cf;color:var(--mauve);border-radius:8px;padding:7px 10px;margin:0 0 10px}
+.edited.show{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.edited button{font:inherit;font-weight:600;border:1px solid var(--mauve);background:#fff;color:var(--mauve);border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rstat{font-size:12.5px;color:var(--muted)}
 .rstat.err{color:var(--req)}
@@ -109,6 +115,9 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
           <label><input type="checkbox" value="Address">Address</label>
           <label><input type="checkbox" value="Gender">Gender</label>
           <label><input type="checkbox" value="Email">Email</label>
+          <label><input type="checkbox" value="Injuries and treatment">Injuries &amp; treatment</label>
+          <label><input type="checkbox" value="Confirm any out of pocket expenses">Confirm any OOPE</label>
+          <label><input type="checkbox" value="Confirm any loss of earnings">Confirm any loss of earnings</label>
           <label class="gold"><input type="checkbox" id="neededNA" value="N/A">N/A — nothing needed</label>
         </div>
         <div class="row" style="margin-top:8px">
@@ -140,9 +149,10 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
           <label><input type="radio" name="spoke" value="Claimant">Claimant</label>
           <label><input type="radio" name="spoke" value="Other">Someone else</label>
           <label class="gold"><input type="radio" name="spoke" value="Voicemail">No contact — left voicemail</label>
+          <label class="gold"><input type="radio" name="spoke" value="NoVM">No contact — unable to leave voicemail</label>
         </div>
         <input type="text" id="spokeOther" class="hide" placeholder="Name and relationship (e.g. Jane Doe, spouse)" style="margin-top:6px">
-        <textarea id="vmNotes" class="hide" placeholder="Voicemail notes (optional), e.g. number called, message left" style="margin-top:6px"></textarea>
+        <textarea id="vmNotes" class="hide" placeholder="Notes (optional), e.g. number called" style="margin-top:6px"></textarea>
       </div>
       <div class="f">
         <span class="lbl">5 Key ISO Points Updated</span>
@@ -270,6 +280,16 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
   <div class="card">
     <h2>Resolution and Follow Up</h2>
     <div class="grid">
+      <div class="f full hide" data-req id="planWrap">
+        <span class="lbl">Next contact attempt by</span>
+        <div class="opts" id="planOpts">
+          <label><input type="checkbox" value="phone">Phone</label>
+          <label><input type="checkbox" value="email">Email</label>
+          <label><input type="checkbox" value="text message">Text</label>
+          <label><input type="checkbox" value="contact letter">Contact letter</label>
+        </div>
+        <div class="hint" id="planPreview"></div>
+      </div>
       <div class="f full" data-req>
         <span class="lbl">OEMR / Early Resolution offered</span>
         <div class="opts">
@@ -344,7 +364,9 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
 <aside>
   <div class="card">
     <h2>Your Note</h2>
-    <pre id="out"></pre>
+    <div class="hint" style="margin:-6px 0 8px">Click into the note to edit it by hand. The line you're working on in the form is highlighted.</div>
+    <div class="edited" id="editedBar"><span>You edited the note by hand, so the form won't change it now.</span><button type="button" id="resyncBtn">Undo edits &amp; re-sync</button></div>
+    <div id="out" contenteditable="true" spellcheck="true"></div>
     <div class="actions">
       <button type="button" class="btn" id="copyBtn">Copy note</button>
       <button type="button" class="btn ghost" id="copyResBtn2">Copy reserves only</button>
@@ -408,6 +430,16 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
   // Specials are paid to the provider on the back end, so they're not part of today's payment
   const oemrTotal = () => OEMR.filter(([id]) => id !== 'oSpecials').reduce((s, [id]) => s + num(id), 0);
 
+  const noContact = () => ['Voicemail', 'NoVM'].includes(r('spoke'));
+  const joinList = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+  function planLine(){
+    let t = 'Attempted to contact claimant by phone; unsuccessful contact. ' +
+      (r('spoke') === 'Voicemail' ? 'Left voicemail.' : 'Unable to leave voicemail; voicemail not set up.');
+    const items = [...form.querySelectorAll('#planOpts input:checked')].map(c => c.value);
+    if (items.length) t += ' Will attempt to contact claimant again by ' + joinList(items) + '.';
+    return t;
+  }
+
   // ---- Build note ----
   function build(){
     const L = [];
@@ -423,11 +455,11 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     if (liab !== 'Pending') L.push(line('Loss Facts/ Mechanism of Injury', v('lossFacts')));
     L.push(line('Impact Rating', r('impactMine')));
 
-    const vm = r('spoke') === 'Voicemail';
+    const vm = noContact();
     L.push('', '-----', 'Initial Injury Contact');
     if (vm) {
-      L.push('Spoke with: No contact - left voicemail');
-      if (v('vmNotes')) L.push('Voicemail notes: ' + v('vmNotes'));
+      L.push('Spoke with: No contact - ' + (r('spoke') === 'Voicemail' ? 'left voicemail' : 'unable to leave voicemail'));
+      if (v('vmNotes')) L.push('Notes: ' + v('vmNotes'));
     } else {
       const sp = r('spoke');
       L.push(line('Spoke with', sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '') : sp));
@@ -444,9 +476,9 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
       L.push(line('Pain rating (1-10)', v('pain')));
     }
 
-    // With a voicemail, a section left completely empty is left off the note
+    // No contact: injury, insurance and loss of earnings sections are left off the note
     const section = (title, rows) => {
-      if (vm && rows.every(([, val]) => !val)) return;
+      if (vm) return;
       L.push('', title);
       rows.forEach(([l, val]) => L.push(line(l, val)));
     };
@@ -467,7 +499,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     ]);
 
     const loe = r('loe');
-    if (!(vm && !loe)) {
+    if (!vm) {
       L.push('', 'Loss of Earnings');
       if (loe === 'No') {
         L.push('No loss of earnings claimed');
@@ -482,6 +514,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     }
 
     L.push('-----', 'Resolution and Follow Up');
+    if (vm) L.push(planLine());
     const oemr = r('oemr');
     L.push(line('OEMR/Early Resolution offered', oemr));
     if (oemr === 'Yes') {
@@ -535,14 +568,15 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
   // ---- Required check ----
   function filled(wrap){
     if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
-    if (r('spoke') === 'Voicemail' && wrap.closest('#injCard, #insCard, #loeCard')) return true;
+    if (noContact() && wrap.closest('#injCard, #insCard, #loeCard')) return true;
+    if (wrap.id === 'planWrap') return !noContact() || !!form.querySelector('#planOpts input:checked');
     if (wrap.id === 'neededWrap') return !!form.querySelector('#neededStd input:checked') || custom.length > 0;
     if (wrap.id === 'oopeWrap' || wrap.id === 'lwWrap') {
       const [n, amt] = wrap.id === 'oopeWrap' ? ['oopeRes', 'oopeAmt'] : ['lwRes', 'lwAmt'];
       return r(n) === 'Amount' ? !!v(amt) : !!r(n);
     }
     if (wrap.id === 'followWrap') { const f = v('followDays'); return f === 'Other' ? !!v('followOther') : !!f; }
-    if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || s === 'Voicemail' || (s === 'Other' && !!v('spokeOther')); }
+    if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || s === 'Voicemail' || s === 'NoVM' || (s === 'Other' && !!v('spokeOther')); }
     const na = wrap.querySelector('[data-na]');
     if (na && na.checked) return true;
     const radios = wrap.querySelectorAll('input[type=radio]');
@@ -555,7 +589,10 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
 
   // ---- Sync UI ----
   function sync(){
-    const vm = r('spoke') === 'Voicemail';
+    const vm = noContact();
+    ['injCard', 'insCard', 'loeCard'].forEach(id => $(id).classList.toggle('hide', vm));
+    $('planWrap').classList.toggle('hide', !vm);
+    $('planPreview').textContent = vm ? planLine() : '';
     $('spokeOther').classList.toggle('hide', r('spoke') !== 'Other');
     $('vmNotes').classList.toggle('hide', !vm);
     document.querySelectorAll('#contactCard .grid > .f:not(#spokeWrap)').forEach(f => f.classList.toggle('ctcHide', vm));
@@ -574,7 +611,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
     $('resTotal').textContent = money(reserves().total);
     $('oTotal').textContent = money(oemrTotal());
-    $('out').textContent = build();
+    renderOut();
   }
 
   function renderChips(){
@@ -591,6 +628,66 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     custom.push(t); $('neededNew').value = ''; renderChips(); sync();
   }
 
+  // ---- Preview: editable + follow-along highlight ----
+  let edited = false, curKeys = [];
+  const out = $('out');
+  function renderOut(){
+    if (!edited) {
+      out.innerHTML = '';
+      build().split('\n').forEach(t => {
+        const d = document.createElement('div');
+        if (t) d.textContent = t; else d.appendChild(document.createElement('br'));
+        out.appendChild(d);
+      });
+    }
+    highlight();
+  }
+  function outText(){
+    if (typeof out.innerText === 'string' && out.innerText) return out.innerText.replace(/\n$/, '');
+    return [...out.children].map(d => d.textContent).join('\n');
+  }
+  out.addEventListener('input', () => { edited = true; $('editedBar').classList.add('show'); });
+  $('resyncBtn').onclick = () => { edited = false; $('editedBar').classList.remove('show'); renderOut(); };
+
+  // Which note lines each form field writes to
+  const BY_ID = {policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],vmNotes:['Spoke with','Notes:'],
+    feeling:['How are you feeling'],passengers:['Passengers'],impactNotes:['Impact notes'],seatbeltOther:['Wearing a seatbelt'],pain:['Pain rating'],
+    injuryDetails:['Injury Details'],priorHistory:['Prior Injuries'],ambulanceNotes:['Ambulance'],er:['ER location'],diagnostics:['Diagnostics'],
+    initialTx:['Initial Treatment'],oop:['Out of Pocket'],futureTx:['Future Treatment'],healthIns:['Health Insurance'],prop213:['Prop 213'],
+    daysMissed:['Number of Work Days'],occupation:['Occupation'],rate:['Hourly Rate'],schedule:['Works Days'],totalLW:['Total Lost Wages'],drNote:['Doctors note'],
+    oSpecials:['Specials considered'],oOope:['OOPE considered','Amount paid'],oLw:['Lost wages considered','Amount paid'],oGens:['Gens considered','Amount paid'],
+    followDays:['Next Follow up'],followOther:['Next Follow up'],notes:['Notes:'],medAmt:['Medicals:','TOTAL'],medDays:['Medicals:'],gensAmt:['Gens:','TOTAL'],
+    oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL'],neededNew:['Needed from']};
+  const BY_NAME = {liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Spoke with','Attempted to contact'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
+    airbags:['Airbags'],beltLock:['Seatbelt locked'],seatbelt:['Wearing a seatbelt'],ambulance:['Ambulance'],medi:['Medicare'],
+    loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Gens:','TOTAL'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
+  function keysFor(el){
+    if (!el) return [];
+    if (el.closest('#neededWrap')) return ['Needed from'];
+    if (el.closest('#planWrap')) return ['Attempted to contact'];
+    if (el.closest('#paxWrap')) return ['Passengers'];
+    return BY_ID[el.id] || BY_NAME[el.name] || [];
+  }
+  function highlight(){
+    let first = null, follow = false;
+    [...out.children].forEach(d => {
+      const t = d.textContent;
+      let on = curKeys.length > 0 && curKeys.some(k => t.startsWith(k));
+      if (!on && follow && t.startsWith('* ')) on = true;       // bullets under a highlighted header
+      follow = on && (t.startsWith('Needed from') || t.startsWith('Passengers') || t.startsWith('* '));
+      d.classList.toggle('hl', on);
+      if (on && !first) first = d;
+    });
+    if (first && document.activeElement !== out) out.scrollTop = Math.max(0, first.offsetTop - out.clientHeight / 3);
+  }
+  function track(e){
+    const el = e.target.closest('input, select, textarea') || (e.target.closest('label') && e.target.closest('label').querySelector('input'));
+    const k = keysFor(el);
+    if (k.length) { curKeys = k; highlight(); }
+  }
+  form.addEventListener('focusin', track);
+  form.addEventListener('click', track);
+
   // ---- Events ----
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); sync(); });
@@ -604,6 +701,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
       form.querySelector('input[name="lwRes"][value="N/A"]').checked = true;
     }
     if (t.id === 'passengers') renderPax();
+    if (t.name === 'spoke' && noContact() && !r('oemr')) form.querySelector('input[name="oemr"][value="No"]').checked = true;
     if (t.id === 'neededNA' && t.checked) { custom = []; renderChips(); }
     sync();
   });
@@ -646,7 +744,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
       if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    await toClipboard(build());
+    await toClipboard(edited ? outText() : build());
     status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
   };
 
@@ -655,6 +753,7 @@ pre{white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo
     form.reset(); custom = []; renderChips(); pax = []; $('paxList').innerHTML = '';
     form.querySelectorAll('textarea').forEach(t => t.style.height = '');
     document.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
+    edited = false; $('editedBar').classList.remove('show'); curKeys = [];
     status(''); sync(); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
