@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BI New File Review</title>
+<title>Bodily Injury Toolkit</title>
 <style>
 :root{
   --bg:#f6eef0;--card:#fffbfb;--ink:#3e2c35;--muted:#8a7480;--line:#ecdde2;
@@ -15,7 +15,13 @@ header{max-width:1400px;margin:0 auto;padding:26px 24px 6px}
 h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0;color:var(--mauve)}
 h1::after{content:"";display:block;width:72px;height:2px;background:var(--gold);margin-top:10px}
 header p{margin:10px 0 0;color:var(--muted)}
-.wrap{max-width:1400px;margin:0 auto;padding:14px 24px 40px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:22px;align-items:start}
+.tabs{max-width:1400px;margin:0 auto;padding:14px 24px 0;display:flex;gap:8px;flex-wrap:wrap}
+.tabs.bottom{padding:0 24px 44px}
+.tab{font:600 14px Georgia,"Times New Roman",serif;padding:9px 18px;border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:999px;cursor:pointer}
+.tab:hover{border-color:var(--gold)}
+.tab.active{background:var(--mauve);color:#fff;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.intro{max-width:1400px;margin:14px auto 0;padding:0 24px;color:var(--muted)}
+.wrap{max-width:1400px;margin:0 auto;padding:14px 24px 24px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:22px;align-items:start}
 @media (max-width:1000px){.wrap{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--rose);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(156,98,120,.06)}
 .card h2{font:600 16px Georgia,"Times New Roman",serif;color:var(--mauve);margin:0 0 14px;display:flex;align-items:center;gap:10px}
@@ -63,10 +69,10 @@ input:disabled,textarea:disabled{background:#f4eef0;color:var(--muted)}
 .total b{font:700 20px Georgia,serif;color:var(--mauve)}
 aside{position:sticky;top:16px}
 aside .card{border-top-color:var(--gold)}
-#out{position:relative;white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 6px;max-height:calc(100vh - 230px);overflow:auto;margin:0 0 12px;outline:none;cursor:text}
-#out:focus{border-color:var(--rose);box-shadow:0 0 0 3px var(--soft)}
-#out > div{padding:0 6px;border-left:3px solid transparent;border-radius:3px;min-height:1.5em}
-#out > div.hl{background:var(--gold-soft);border-left-color:var(--gold)}
+#out,.out{position:relative;white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 6px;max-height:calc(100vh - 230px);overflow:auto;margin:0 0 12px;outline:none;cursor:text}
+#out:focus,.out:focus{border-color:var(--rose);box-shadow:0 0 0 3px var(--soft)}
+#out > div,.out > div{padding:0 6px;border-left:3px solid transparent;border-radius:3px;min-height:1.5em}
+#out > div.hl,.out > div.hl{background:var(--gold-soft);border-left-color:var(--gold)}
 .edited{display:none;font-size:12px;background:var(--soft);border:1px solid #e8c4cf;color:var(--mauve);border-radius:8px;padding:7px 10px;margin:0 0 10px}
 .edited.show{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .edited button{font:inherit;font-weight:600;border:1px solid var(--mauve);background:#fff;color:var(--mauve);border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap}
@@ -86,9 +92,16 @@ aside .card{border-top-color:var(--gold)}
 </head>
 <body>
 <header>
-  <h1>Bodily Injury — New File Review</h1>
-  <p>Fill it in, then copy your note. Fields marked <span style="color:var(--req)">*</span> need an answer or N/A. Text boxes grow as you type. Nothing is saved or sent anywhere.</p>
+  <h1>Bodily Injury Toolkit</h1>
 </header>
+<nav class="tabs top">
+  <button type="button" class="tab active" data-tab="review">New File Review</button>
+  <button type="button" class="tab" data-tab="email">Contact Email</button>
+  <button type="button" class="tab" data-tab="text">Contact Text</button>
+</nav>
+
+<section class="tabpanel" id="tab-review">
+<p class="intro">Fill it in, then copy your note. Fields marked <span style="color:var(--req)">*</span> need an answer or N/A. Text boxes grow as you type. Nothing is saved or sent anywhere.</p>
 
 <div class="wrap">
 <form id="form" autocomplete="off">
@@ -376,6 +389,150 @@ aside .card{border-top-color:var(--gold)}
   </div>
 </aside>
 </div>
+</section>
+
+<section class="tabpanel hide" id="tab-email">
+<p class="intro">Fill in the claim details and how the call went, then copy the email. Fields marked <span style="color:var(--req)">*</span> are required.</p>
+<div class="wrap">
+<form id="eform" autocomplete="off">
+  <div class="card">
+    <h2>Claim Details</h2>
+    <div class="grid">
+      <div class="f" data-req><label class="lbl" for="eName">Claimant name</label><input type="text" id="eName" placeholder="e.g. Ms. Smith"></div>
+      <div class="f" data-req><label class="lbl" for="eDol">Date of loss</label><input type="date" id="eDol"></div>
+      <div class="f" data-req><label class="lbl" for="eCra">Property damage / liability adjuster</label><input type="text" id="eCra" placeholder="Name"></div>
+      <div class="f" data-req><label class="lbl" for="ePhone">Their phone number</label><input type="text" id="ePhone" inputmode="tel" placeholder="(555) 555-5555"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Phone Contact</h2>
+    <div class="grid">
+      <div class="f full" data-req>
+        <span class="lbl">How did the call go?</span>
+        <div class="opts">
+          <label><input type="radio" name="eContact" value="spoke">Spoke with claimant</label>
+          <label><input type="radio" name="eContact" value="lvm">Called — left voicemail</label>
+          <label><input type="radio" name="eContact" value="novm">Called — couldn't leave voicemail</label>
+          <label class="gold"><input type="radio" name="eContact" value="nophone">No phone number on file</label>
+        </div>
+        <div class="hint">This sets the first line of the email. "No phone number on file" also asks for their best phone number.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Personal Information to Request</h2>
+    <div class="grid">
+      <div class="f full">
+        <div class="opts" id="ePiStd">
+          <label><input type="checkbox" value="Full name">Full name</label>
+          <label><input type="checkbox" value="Gender">Gender</label>
+          <label><input type="checkbox" value="Date of birth">Date of birth</label>
+          <label><input type="checkbox" value="Last 5 of your SSN">Last 5 of SSN</label>
+          <label><input type="checkbox" value="Current address">Current address</label>
+          <label><input type="checkbox" value="Best phone number to reach you" id="ePiPhone">Best phone number</label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="ePiNew" placeholder="Add your own item, then press Enter">
+          <button type="button" class="btn ghost" id="ePiAdd">Add</button>
+        </div>
+        <div class="chips" id="ePiChips"></div>
+        <div class="hint">Best phone number checks itself when you pick "No phone number on file." If nothing is picked, this section is left out of the email.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>PIP / Med Pay</h2>
+    <div class="grid">
+      <div class="f"><label class="lbl" for="eState">Loss state</label><select id="eState" class="states"></select></div>
+      <div class="f">
+        <span class="lbl">PIP paragraph</span>
+        <div class="opts"><label><input type="checkbox" id="ePip">Include PIP / Med Pay paragraph</label></div>
+        <div class="hint">Turns on by itself for HI, OR and WA. You can switch it either way.</div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<aside>
+  <div class="card">
+    <h2>Your Email</h2>
+    <div class="hint" style="margin:-6px 0 8px">Click into the email to edit it by hand. The part you're filling in is highlighted.</div>
+    <div class="edited" id="eEditedBar"><span>You edited the email by hand, so the form won't change it now.</span><button type="button" id="eResyncBtn">Undo edits &amp; re-sync</button></div>
+    <div id="eOut" class="out" contenteditable="true" spellcheck="true"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="eCopyBtn">Copy email</button>
+      <button type="button" class="btn ghost" id="eClearBtn">Clear form</button>
+      <span id="eStatus" class="rstat"></span>
+    </div>
+  </div>
+</aside>
+</div>
+</section>
+
+<section class="tabpanel hide" id="tab-text">
+<p class="intro">Pick how the call went, fill in the claim details, then copy the text. Fields marked <span style="color:var(--req)">*</span> are required.</p>
+<div class="wrap">
+<form id="tform" autocomplete="off">
+  <div class="card">
+    <h2>Call &amp; Email</h2>
+    <div class="grid">
+      <div class="f full" data-req>
+        <span class="lbl">How did the call go?</span>
+        <div class="opts">
+          <label><input type="radio" name="tContact" value="spoke">Spoke with claimant</label>
+          <label><input type="radio" name="tContact" value="lvm">Called — left voicemail</label>
+          <label><input type="radio" name="tContact" value="novm">Called — couldn't leave voicemail</label>
+        </div>
+      </div>
+      <div class="f full" data-req>
+        <span class="lbl">Did you send them an email?</span>
+        <div class="opts">
+          <label><input type="radio" name="tEmail" value="yes">Yes — email sent</label>
+          <label class="gold"><input type="radio" name="tEmail" value="no">No — no email on file</label>
+        </div>
+        <div class="hint">"No" asks them to text back their email address.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Claim Details <button type="button" class="btn ghost" id="tFromEmail" style="margin-left:auto;padding:5px 10px;font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">Use details from Email tab</button></h2>
+    <div class="grid">
+      <div class="f" data-req><label class="lbl" for="tName">Claimant name</label><input type="text" id="tName"></div>
+      <div class="f" data-req><label class="lbl" for="tDol">Date of loss</label><input type="date" id="tDol"></div>
+      <div class="f" data-req><label class="lbl" for="tClaim">Claim number</label><input type="text" id="tClaim"></div>
+      <div class="f"></div>
+      <div class="f" data-req><label class="lbl" for="tCra">Property damage / liability adjuster</label><input type="text" id="tCra" placeholder="Name"></div>
+      <div class="f" data-req><label class="lbl" for="tPhone">Their phone number</label><input type="text" id="tPhone" inputmode="tel" placeholder="(555) 555-5555"></div>
+    </div>
+  </div>
+</form>
+
+<aside>
+  <div class="card">
+    <h2>Your Text</h2>
+    <div class="hint" style="margin:-6px 0 8px">Click into the text to edit it by hand. The part you're filling in is highlighted.</div>
+    <div class="edited" id="tEditedBar"><span>You edited the text by hand, so the form won't change it now.</span><button type="button" id="tResyncBtn">Undo edits &amp; re-sync</button></div>
+    <div id="tOut" class="out" contenteditable="true" spellcheck="true"></div>
+    <div class="hint" id="tCount" style="margin:-4px 0 10px"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="tCopyBtn">Copy text</button>
+      <button type="button" class="btn ghost" id="tClearBtn">Clear form</button>
+      <span id="tStatus" class="rstat"></span>
+    </div>
+  </div>
+</aside>
+</div>
+</section>
+
+<nav class="tabs bottom">
+  <button type="button" class="tab active" data-tab="review">New File Review</button>
+  <button type="button" class="tab" data-tab="email">Contact Email</button>
+  <button type="button" class="tab" data-tab="text">Contact Text</button>
+</nav>
 
 <button type="button" id="toTop" title="Back to top" aria-label="Back to top">&#8593;</button>
 
@@ -764,5 +921,359 @@ aside .card{border-top-color:var(--gold)}
   sync();
 })();
 </script>
+<script>
+// ===== Tabs =====
+(function(){
+  function showTab(name, scroll){
+    if (!document.getElementById('tab-' + name)) name = 'review';
+    document.querySelectorAll('.tabpanel').forEach(p => p.classList.toggle('hide', p.id !== 'tab-' + name));
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    try { history.replaceState(null, '', '#' + name); } catch (e) {}
+    if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab, !!b.closest('.tabs.bottom'))));
+  showTab((location.hash || '#review').slice(1), false);
+})();
+
+// ===== Contact Email tab =====
+(function(){
+  const $ = id => document.getElementById(id);
+  const form = $('eform');
+  const v = id => $(id).value.trim();
+  const r = n => { const e = form.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ''; };
+  const PIP_STATES = ['HI', 'OR', 'WA'];
+  const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return m + '/' + d + '/' + y; };
+  const fmtPhone = s => {
+    let d = s.replace(/\D/g, '');
+    if (d.length === 11 && d[0] === '1') d = d.slice(1);
+    return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : s.trim();
+  };
+  const OPEN = {
+    spoke: 'Thank you for speaking with me today. As discussed, please see the information below.',
+    lvm: 'I attempted to reach you by phone today but was unable to connect, so I left you a voicemail. I am also following up by email.',
+    novm: 'I attempted to reach you by phone today but was unable to connect, and I was not able to leave a voicemail. I am following up by email instead.',
+    nophone: 'I do not have a phone number on file for you, so I am reaching out by email.'
+  };
+
+  function build(){
+    const name = v('eName') || '[Claimant name]';
+    const dol = fmtDate(v('eDol')) || '[date]';
+    const cra = v('eCra') || '[PD adjuster]';
+    const phone = fmtPhone(v('ePhone')) || '[phone]';
+    const c = r('eContact');
+    const L = ['Dear ' + name + ',', ''];
+    if (c) L.push(OPEN[c], '');
+    L.push(
+'My name is Dania Batiste, and I am the Bodily Injury Adjuster handling the injury-related portion of your claim arising from the ' + dol + ' date of loss. Please continue reading, as I need some information from you to ensure we move your claim forward timely (see below):',
+'---',
+'For questions regarding liability, insurance coverage, vehicle damage, rental transportation, or repairs, please contact the property damage/liability adjuster: ' + cra + ' at ' + phone + '.',
+'---',
+'If you have questions regarding injuries, medical treatment, medical bills, lost wages, or the bodily injury claim process, please contact me directly.',
+'',
+cra + ' and I handle different portions of the claim and will work together to assist you throughout the process. Please feel free to contact the appropriate adjuster based on your questions or concerns.',
+'---',
+'To help move your claim forward timely, please reply with the information below.');
+    const pi = [...form.querySelectorAll('#ePiStd input:checked')].map(x => x.value).concat(piCustom);
+    if (pi.length) { L.push('Your Personal Information', ''); pi.forEach(x => L.push('* ' + x)); L.push(''); }
+    L.push(
+'Injuries',
+'',
+'1. Did you or anyone in your vehicle have any pain or discomfort after the accident?',
+'2. If yes:',
+'   * What part of the body is hurting?',
+'   * What symptoms do you have?',
+'   * How would you rate your pain from 1 to 10?',
+'3. Did you have any injuries or medical conditions before the accident that affect these areas?',
+'4. Were there any passengers or child car seats in the vehicle?',
+'',
+'Medical Treatment',
+'',
+'1. Did an ambulance come to the scene?',
+'   * If yes, where were you treated?',
+'2. Did you have any tests such as X-rays, CT scans, or an MRI?',
+'   * If yes, what were the results?',
+'3. What medical treatment have you received so far?',
+'4. Have you paid any out-of-pocket expenses related to the accident?',
+'5. Do you have any future medical appointments or treatment planned?',
+'',
+'Accident Impact',
+'',
+'1. On a scale of 1 to 10, how would you rate the impact to your vehicle?',
+'',
+'Insurance Information',
+'',
+'1. Do you have auto insurance?',
+'2. If yes, did you file a claim?',
+'3. If a claim was filed, please provide:',
+'   * Insurance company',
+"   * Adjuster's name",
+'   * Phone number',
+'   * Email address',
+'   * Claim number',
+'',
+'Health Insurance',
+'',
+'1. Do you have Medicare, Medicaid, or private health insurance?',
+'2. If yes, please provide the name of your insurance company.',
+'',
+'Lost Wages (If Applicable)',
+'If you missed work because of the accident, please provide:',
+'',
+'* Your job title',
+'* Your hourly wage or salary',
+'* How many days per week you normally work',
+'* How many hours per day you normally work',
+'* How many days/hours you missed',
+'',
+"Bodily injury coverage considers reasonable and customary bills and treatment related to the accident. We take the following into consideration: Accident details, Impact severity, vehicle damage, claimed injuries, & medical records. Bodily Injury cannot resolve medical expenses until there has been an agreed upon settlement. We suggest keeping all records and receipts for review at that time. Settlement includes reasonable & customary medicals, wage loss (if applicable, with doctor's note & proof of income) and general compensation for your pain and discomfort.",
+'');
+    if ($('ePip').checked) L.push(
+'PIP (Personal Injury Protection) Coverage:',
+'If you have Personal Injury Protection or Med Pay through your own auto policy, this coverage will be primary for the payment of medical bills regardless of who is at fault. Your own auto carrier will ensure your medical bills are paid on time as treatment is being incurred.',
+'',
+'The Allstate policy will have a third-party bodily injury claim open, which I am handling. This claim will be responsible for reviewing for reimbursement of reasonable and necessary medical bills back to your carrier.',
+'');
+    L.push(
+'If you have additional questions or concerns, please reply to this email (please do not remove the claim number on the subject line to ensure that your e-mail is routed to me).',
+'',
+'Thank you,');
+    return L.join('\n');
+  }
+
+  // ---- Personal info: custom items ----
+  let piCustom = [];
+  function renderPi(){
+    $('ePiChips').innerHTML = '';
+    piCustom.forEach((t, i) => {
+      const c = document.createElement('span'); c.className = 'chip'; c.textContent = t;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = 'Remove';
+      b.onclick = () => { piCustom.splice(i, 1); renderPi(); render(); };
+      c.appendChild(b); $('ePiChips').appendChild(c);
+    });
+  }
+  function addPi(){ const t = v('ePiNew'); if (!t) return; piCustom.push(t); $('ePiNew').value = ''; renderPi(); render(); }
+  $('ePiAdd').onclick = addPi;
+  $('ePiNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPi(); } });
+
+  // ---- Preview ----
+  const out = $('eOut');
+  let edited = false, curKeys = [];
+  const KEYS = {
+    ePiNew: ['Your Personal Information', '* '],
+    eName: ['Dear'], eDol: ['My name is'], eCra: ['For questions regarding liability', '~ and I handle different'],
+    ePhone: ['For questions regarding liability'], eContact: ['I attempted', 'I do not have a phone', 'Thank you for speaking', '* Best phone'],
+    eState: ['PIP (', 'If you have Personal', 'The Allstate policy'], ePip: ['PIP (', 'If you have Personal', 'The Allstate policy']
+  };
+  const match = (t, k) => k[0] === '~' ? t.includes(k.slice(1)) : t.startsWith(k);
+  function render(){
+    if (!edited) {
+      out.innerHTML = '';
+      build().split('\n').forEach(t => {
+        const d = document.createElement('div');
+        if (t) d.textContent = t; else d.appendChild(document.createElement('br'));
+        out.appendChild(d);
+      });
+    }
+    let first = null;
+    let inPi = false;
+    [...out.children].forEach(d => {
+      const t = d.textContent;
+      if (t.startsWith('Your Personal Information')) inPi = true; else if (t.startsWith('Injuries')) inPi = false;
+      const on = curKeys.some(k => k === '* ' ? (inPi && t.startsWith('* ')) : match(t, k));
+      d.classList.toggle('hl', on);
+      if (on && !first) first = d;
+    });
+    if (first && document.activeElement !== out) out.scrollTop = Math.max(0, first.offsetTop - out.clientHeight / 3);
+  }
+  const outText = () => (typeof out.innerText === 'string' && out.innerText) ? out.innerText.replace(/\n$/, '') : [...out.children].map(d => d.textContent).join('\n');
+  out.addEventListener('input', () => { edited = true; $('eEditedBar').classList.add('show'); });
+  $('eResyncBtn').onclick = () => { edited = false; $('eEditedBar').classList.remove('show'); render(); };
+
+  function track(e){
+    const el = e.target.closest('input, select, textarea') || (e.target.closest('label') && e.target.closest('label').querySelector('input'));
+    if (!el) return;
+    const k = el.closest('#ePiStd') ? ['Your Personal Information', '* '] : (KEYS[el.id] || KEYS[el.name]);
+    if (k) { curKeys = k; render(); }
+  }
+  form.addEventListener('focusin', track);
+  form.addEventListener('click', track);
+
+  // ---- Required ----
+  function filled(w){
+    const radios = w.querySelectorAll('input[type=radio]');
+    if (radios.length) return [...radios].some(x => x.checked);
+    const el = w.querySelector('input, select, textarea');
+    return !!(el && el.value.trim());
+  }
+  const status = (m, c) => { const s = $('eStatus'); s.textContent = m; s.className = 'rstat ' + (c || ''); };
+
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('input', () => { form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); }); render(); });
+  form.addEventListener('change', e => {
+    // Best phone number: checked automatically for "no phone on file", unchecked again only if it was auto-checked
+    if (e.target.name === 'eContact') {
+      const ph = $('ePiPhone');
+      if (e.target.value === 'nophone') { if (!ph.checked) { ph.checked = true; ph.dataset.auto = '1'; } }
+      else if (ph.dataset.auto) { ph.checked = false; delete ph.dataset.auto; }
+    }
+    if (e.target.id === 'ePiPhone') delete e.target.dataset.auto;
+    if (e.target.id === 'eState') $('ePip').checked = PIP_STATES.includes(e.target.value);
+    if (e.target.id === 'ePhone') e.target.value = fmtPhone(e.target.value);
+    form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
+    render();
+  });
+
+  $('eCopyBtn').onclick = async () => {
+    const missing = [...form.querySelectorAll('[data-req]')].filter(w => !filled(w));
+    missing.forEach(w => w.classList.add('missing'));
+    if (missing.length) {
+      status(missing.length + ' required field' + (missing.length > 1 ? 's' : '') + ' still empty', 'err');
+      if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const text = edited ? outText() : build();
+    try { await navigator.clipboard.writeText(text); }
+    catch (err) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
+  };
+  $('eClearBtn').onclick = () => {
+    if (!confirm('Clear the email form?')) return;
+    form.reset(); piCustom = []; renderPi(); edited = false; curKeys = []; $('eEditedBar').classList.remove('show');
+    form.querySelectorAll('.missing').forEach(w => w.classList.remove('missing'));
+    status(''); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  render();
+})();
+</script>
+<script>
+// ===== Contact Text tab =====
+(function(){
+  const $ = id => document.getElementById(id);
+  const form = $('tform');
+  const v = id => $(id).value.trim();
+  const r = n => { const e = form.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ''; };
+  const MY_PHONE = '480-977-4016';
+  const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return m + '/' + d + '/' + y; };
+  const fmtPhone = s => {
+    let d = s.replace(/\D/g, '');
+    if (d.length === 11 && d[0] === '1') d = d.slice(1);
+    return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : s.trim();
+  };
+  const OPEN = {
+    spoke: 'Thank you for speaking with me today.',
+    lvm: 'I tried calling you today and left a voicemail.',
+    novm: 'I tried calling you today but was unable to leave a voicemail.'
+  };
+
+  const noEmail = () => r('tEmail') === 'no';
+
+  function build(){
+    const c = r('tContact');
+    const p1 = 'Hello ' + (v('tName') || '[Claimant name]') + ' - My name is Dania Batiste and I am the Bodily Injury Adjuster handling the injury-related portion of your ' +
+      (fmtDate(v('tDol')) || '[date]') + ' accident (claim number ' + (v('tClaim') || '[claim #]') + ').' +
+      (c ? ' ' + OPEN[c] : '') +
+      (noEmail()
+        ? ' I need some information from you to continue moving the injury part of your claim forward, and I do not have an email address on file for you.'
+        : ' I have sent you an email with important information I need from you to continue moving the injury part of your claim forward.');
+    const p2 = 'For questions regarding liability, insurance coverage, vehicle damage, rental transportation, or repairs, please contact the Property Damage/Liability Adjuster: ' +
+      (v('tCra') || '[PD adjuster]') + ' at ' + (fmtPhone(v('tPhone')) || '[phone]') + '.';
+    const p3 = (noEmail()
+        ? 'Please reply to this text with your best email address so I can send you the information I need. This number can receive texts but cannot receive calls. To speak with me by phone, please call '
+        : 'Please review the email I sent and reply to it with the information requested. You can also reply to this text, but this number cannot receive calls. To speak with me by phone, please call ') +
+      MY_PHONE + ' (that line cannot receive texts). Thank you.';
+    return [p1, '', p2, '', p3].join('\n');
+  }
+
+  // ---- Preview ----
+  const out = $('tOut');
+  let edited = false, curKeys = [];
+  const KEYS = {
+    tContact: ['~Thank you for speaking', '~I tried calling'], tEmail: ['~email', '~Email'], tName: ['Hello'], tDol: ['Hello'], tClaim: ['Hello'],
+    tCra: ['For questions regarding'], tPhone: ['For questions regarding']
+  };
+  const match = (t, k) => k[0] === '~' ? t.includes(k.slice(1)) : t.startsWith(k);
+  const outText = () => (typeof out.innerText === 'string' && out.innerText) ? out.innerText.replace(/\n$/, '') : [...out.children].map(d => d.textContent).join('\n');
+  function render(){
+    if (!edited) {
+      out.innerHTML = '';
+      build().split('\n').forEach(t => {
+        const d = document.createElement('div');
+        if (t) d.textContent = t; else d.appendChild(document.createElement('br'));
+        out.appendChild(d);
+      });
+    }
+    [...out.children].forEach(d => d.classList.toggle('hl', curKeys.some(k => match(d.textContent, k))));
+    const n = (edited ? outText() : build()).length;
+    $('tCount').textContent = n + ' characters';
+  }
+  out.addEventListener('input', () => { edited = true; $('tEditedBar').classList.add('show'); render(); });
+  $('tResyncBtn').onclick = () => { edited = false; $('tEditedBar').classList.remove('show'); render(); };
+
+  function track(e){
+    const el = e.target.closest('input, select, textarea') || (e.target.closest('label') && e.target.closest('label').querySelector('input'));
+    if (!el) return;
+    const k = KEYS[el.id] || KEYS[el.name];
+    if (k) { curKeys = k; render(); }
+  }
+  form.addEventListener('focusin', track);
+  form.addEventListener('click', track);
+
+  // Pull matching details from the Email tab
+  function syncFromBtn(){
+    const b = $('tFromEmail'); b.disabled = noEmail();
+    b.title = b.disabled ? 'No email was sent, so there are no email details to use' : '';
+    b.style.opacity = b.disabled ? '.45' : ''; b.style.cursor = b.disabled ? 'not-allowed' : '';
+  }
+  $('tFromEmail').onclick = () => {
+    if (noEmail()) return;
+    [['eName', 'tName'], ['eDol', 'tDol'], ['eCra', 'tCra'], ['ePhone', 'tPhone']].forEach(([a, b]) => { if ($(a) && $(a).value) $(b).value = $(a).value; });
+    const ec = document.querySelector('input[name="eContact"]:checked');
+    if (ec && OPEN[ec.value]) form.querySelector('input[name="tContact"][value="' + ec.value + '"]').checked = true;
+    clearMissing(); render();
+  };
+
+  // ---- Required ----
+  function filled(w){
+    const radios = w.querySelectorAll('input[type=radio]');
+    if (radios.length) return [...radios].some(x => x.checked);
+    const el = w.querySelector('input, select, textarea');
+    return !!(el && el.value.trim());
+  }
+  const clearMissing = () => form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
+  const status = (m, c) => { const s = $('tStatus'); s.textContent = m; s.className = 'rstat ' + (c || ''); };
+
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('input', () => { clearMissing(); render(); });
+  form.addEventListener('change', e => {
+    if (e.target.id === 'tPhone') e.target.value = fmtPhone(e.target.value);
+    syncFromBtn(); clearMissing(); render();
+  });
+
+  $('tCopyBtn').onclick = async () => {
+    const missing = [...form.querySelectorAll('[data-req]')].filter(w => !filled(w));
+    missing.forEach(w => w.classList.add('missing'));
+    if (missing.length) {
+      status(missing.length + ' required field' + (missing.length > 1 ? 's' : '') + ' still empty', 'err');
+      if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const text = edited ? outText() : build();
+    try { await navigator.clipboard.writeText(text); }
+    catch (err) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
+  };
+  $('tClearBtn').onclick = () => {
+    if (!confirm('Clear the text form?')) return;
+    form.reset(); edited = false; curKeys = []; $('tEditedBar').classList.remove('show');
+    form.querySelectorAll('.missing').forEach(w => w.classList.remove('missing'));
+    status(''); syncFromBtn(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  syncFromBtn(); render();
+})();
+</script>
+
+
 </body>
 </html>
