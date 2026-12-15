@@ -531,6 +531,28 @@ aside .card{border-top-color:var(--gold)}
 <button type="button" id="toTop" title="Back to top" aria-label="Back to top">&#8593;</button>
 
 <script>
+// Shared copy: Windows-style line breaks for plain-text boxes, plus an HTML version
+// with real line breaks for web/rich-text boxes, so lines stay stacked wherever you paste.
+window.copyLines = async function(text){
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  const plain = lines.join('\r\n');
+  const esc = l => l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/^ +/, m => '&nbsp;'.repeat(m.length));
+  const html = lines.map(esc).join('<br>');
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': new Blob([plain], { type: 'text/plain' }),
+        'text/html': new Blob([html], { type: 'text/html' })
+      })]);
+      return;
+    }
+  } catch (e) {}
+  try { await navigator.clipboard.writeText(plain); return; } catch (e) {}
+  const t = document.createElement('textarea'); t.value = plain; document.body.appendChild(t);
+  t.select(); document.execCommand('copy'); t.remove();
+};
+</script>
+<script>
 (function(){
   const $ = id => document.getElementById(id);
   const form = $('form');
@@ -860,13 +882,7 @@ aside .card{border-top-color:var(--gold)}
 
   const status = (msg, cls) => { const s = $('status'); s.textContent = msg; s.className = cls || ''; };
 
-  async function toClipboard(text){
-    try { await navigator.clipboard.writeText(text); }
-    catch (err) {
-      const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t);
-      t.select(); document.execCommand('copy'); t.remove();
-    }
-  }
+  const toClipboard = text => window.copyLines(text);
 
   async function copyReserves(){
     const rs = $('resStatus');
@@ -1125,8 +1141,7 @@ cra + ' and I handle different portions of the claim and will work together to a
       return;
     }
     const text = edited ? outText() : build();
-    try { await navigator.clipboard.writeText(text); }
-    catch (err) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    await window.copyLines(text);
     status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
   };
   $('eClearBtn').onclick = () => {
@@ -1252,8 +1267,7 @@ cra + ' and I handle different portions of the claim and will work together to a
       return;
     }
     const text = edited ? outText() : build();
-    try { await navigator.clipboard.writeText(text); }
-    catch (err) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    await window.copyLines(text);
     status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
   };
   $('tClearBtn').onclick = () => {
