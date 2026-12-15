@@ -163,8 +163,11 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="spoke" value="Other">Someone else</label>
           <label class="gold"><input type="radio" name="spoke" value="Voicemail">No contact — left voicemail</label>
           <label class="gold"><input type="radio" name="spoke" value="NoVM">No contact — unable to leave voicemail</label>
+          <label class="gold"><input type="radio" name="spoke" value="NoInfo">No contact information for claimant</label>
+          <label><input type="radio" name="spoke" value="Custom">Other</label>
         </div>
         <input type="text" id="spokeOther" class="hide" placeholder="Name and relationship (e.g. Jane Doe, spouse)" style="margin-top:6px">
+        <textarea id="spokeCustom" class="hide" placeholder="Type your own" style="margin-top:6px"></textarea>
         <textarea id="vmNotes" class="hide" placeholder="Notes (optional), e.g. number called" style="margin-top:6px"></textarea>
       </div>
       <div class="f">
@@ -603,13 +606,14 @@ window.copyLines = async function(text){
   // Specials are paid to the provider on the back end, so they're not part of today's payment
   const oemrTotal = () => OEMR.filter(([id]) => id !== 'oSpecials').reduce((s, [id]) => s + num(id), 0);
 
-  const noContact = () => ['Voicemail', 'NoVM'].includes(r('spoke'));
+  const noContact = () => ['Voicemail', 'NoVM', 'NoInfo'].includes(r('spoke'));
   const joinList = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
   function planLine(){
-    let t = 'Attempted to contact claimant by phone; unsuccessful contact. ' +
-      (r('spoke') === 'Voicemail' ? 'Left voicemail.' : 'Unable to leave voicemail.');
+    const sp = r('spoke');
+    let t = sp === 'NoInfo' ? 'No contact information on file for claimant.' :
+      'Attempted to contact claimant by phone; unsuccessful contact. ' + (sp === 'Voicemail' ? 'Left voicemail.' : 'Unable to leave voicemail.');
     const items = [...form.querySelectorAll('#planOpts input:checked')].map(c => c.value);
-    if (items.length) t += ' Will attempt to contact claimant again by ' + joinList(items) + '.';
+    if (items.length) t += ' Will attempt to contact claimant' + (sp === 'NoInfo' ? '' : ' again') + ' by ' + joinList(items) + '.';
     return t;
   }
 
@@ -631,11 +635,11 @@ window.copyLines = async function(text){
     const vm = noContact();
     L.push('', '-----', 'Initial Injury Contact');
     if (vm) {
-      L.push('Spoke with: No contact - ' + (r('spoke') === 'Voicemail' ? 'left voicemail' : 'unable to leave voicemail'));
+      L.push('Spoke with: No contact - ' + ({ Voicemail: 'left voicemail', NoVM: 'unable to leave voicemail', NoInfo: 'no contact information for claimant' })[r('spoke')]);
       if (v('vmNotes')) L.push('Notes: ' + v('vmNotes'));
     } else {
       const sp = r('spoke');
-      L.push(line('Spoke with', sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '') : sp));
+      L.push(line('Spoke with', sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '') : sp === 'Custom' ? v('spokeCustom') : sp));
       L.push(line('5 Key ISO Points Updated', r('iso')));
       L.push(line('How are you feeling today on a scale of 1-10?', v('feeling')));
       L.push(line('Passengers', v('passengers')));
@@ -748,7 +752,7 @@ window.copyLines = async function(text){
       return r(n) === 'Amount' ? !!v(amt) : !!r(n);
     }
     if (wrap.id === 'followWrap') { const f = v('followDays'); return f === 'Other' ? !!v('followOther') : !!f; }
-    if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || s === 'Voicemail' || s === 'NoVM' || (s === 'Other' && !!v('spokeOther')); }
+    if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || s === 'Voicemail' || s === 'NoVM' || s === 'NoInfo' || (s === 'Other' && !!v('spokeOther')) || (s === 'Custom' && !!v('spokeCustom')); }
     const na = wrap.querySelector('[data-na]');
     if (na && na.checked) return true;
     const radios = wrap.querySelectorAll('input[type=radio]');
@@ -766,6 +770,7 @@ window.copyLines = async function(text){
     $('planWrap').classList.toggle('hide', !vm);
     $('planPreview').textContent = vm ? planLine() : '';
     $('spokeOther').classList.toggle('hide', r('spoke') !== 'Other');
+    $('spokeCustom').classList.toggle('hide', r('spoke') !== 'Custom');
     $('vmNotes').classList.toggle('hide', !vm);
     document.querySelectorAll('#contactCard .grid > .f:not(#spokeWrap)').forEach(f => f.classList.toggle('ctcHide', vm));
     $('paxWrap').classList.toggle('hide', vm || !(parseInt(v('passengers')) > 0));
@@ -822,7 +827,7 @@ window.copyLines = async function(text){
   $('resyncBtn').onclick = () => { edited = false; $('editedBar').classList.remove('show'); renderOut(); };
 
   // Which note lines each form field writes to
-  const BY_ID = {policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],vmNotes:['Spoke with','Notes:'],
+  const BY_ID = {policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],spokeCustom:['Spoke with'],vmNotes:['Spoke with','Notes:'],
     feeling:['How are you feeling'],passengers:['Passengers'],impactNotes:['Impact notes'],seatbeltOther:['Wearing a seatbelt'],pain:['Pain rating'],
     injuryDetails:['Injury Details'],priorHistory:['Prior Injuries'],ambulanceNotes:['Ambulance'],er:['ER location'],diagnostics:['Diagnostics'],
     initialTx:['Initial Treatment'],oop:['Out of Pocket'],futureTx:['Future Treatment'],healthIns:['Health Insurance'],prop213:['Prop 213'],
