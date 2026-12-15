@@ -72,6 +72,7 @@ aside .card{border-top-color:var(--gold)}
 #out,.out{position:relative;white-space:pre-wrap;word-wrap:break-word;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 6px;max-height:calc(100vh - 230px);overflow:auto;margin:0 0 12px;outline:none;cursor:text}
 #out:focus,.out:focus{border-color:var(--rose);box-shadow:0 0 0 3px var(--soft)}
 #out > div,.out > div{padding:0 6px;border-left:3px solid transparent;border-radius:3px;min-height:1.5em}
+#out > div.hd,.out > div.hd{font-weight:700;color:var(--mauve)}
 #out > div.hl,.out > div.hl{background:var(--gold-soft);border-left-color:var(--gold)}
 .edited{display:none;font-size:12px;background:var(--soft);border:1px solid #e8c4cf;color:var(--mauve);border-radius:8px;padding:7px 10px;margin:0 0 10px}
 .edited.show{display:flex;gap:8px;align-items:center;justify-content:space-between}
@@ -536,11 +537,11 @@ aside .card{border-top-color:var(--gold)}
 <script>
 // Shared copy: Windows-style line breaks for plain-text boxes, plus an HTML version
 // with real line breaks for web/rich-text boxes, so lines stay stacked wherever you paste.
-window.copyLines = async function(text){
+window.copyLines = async function(text, heads){
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
   const plain = lines.join('\r\n');
   const esc = l => l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/^ +/, m => '&nbsp;'.repeat(m.length));
-  const html = lines.map(esc).join('<br>');
+  const html = lines.map(l => (heads && heads.includes(l.trim())) ? '<b>' + esc(l) + '</b>' : esc(l)).join('<br>');
   try {
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
       await navigator.clipboard.write([new ClipboardItem({
@@ -633,7 +634,7 @@ window.copyLines = async function(text){
     L.push(line('Impact Rating', r('impactMine')));
 
     const vm = noContact();
-    L.push('', '-----', 'Initial Injury Contact');
+    L.push('-----', 'Initial Injury Contact');
     if (vm) {
       L.push('Spoke with: No contact - ' + ({ Voicemail: 'left voicemail', NoVM: 'unable to leave voicemail', NoInfo: 'no contact information for claimant' })[r('spoke')]);
       if (v('vmNotes')) L.push('Notes: ' + v('vmNotes'));
@@ -808,12 +809,15 @@ window.copyLines = async function(text){
   // ---- Preview: editable + follow-along highlight ----
   let edited = false, curKeys = [];
   const out = $('out');
+  const NOTE_HEADS = ['Bodily Injury Adjuster New File Review', 'Initial Injury Contact', 'Initial Injury Information',
+    'Insurance Information', 'Loss of Earnings', 'Resolution and Follow Up', 'Reserves'];
   function renderOut(){
     if (!edited) {
       out.innerHTML = '';
       build().split('\n').forEach(t => {
         const d = document.createElement('div');
         if (t) d.textContent = t; else d.appendChild(document.createElement('br'));
+        if (NOTE_HEADS.includes(t.trim())) d.classList.add('hd');
         out.appendChild(d);
       });
     }
@@ -887,7 +891,7 @@ window.copyLines = async function(text){
 
   const status = (msg, cls) => { const s = $('status'); s.textContent = msg; s.className = cls || ''; };
 
-  const toClipboard = text => window.copyLines(text);
+  const toClipboard = text => window.copyLines(text, NOTE_HEADS);
 
   async function copyReserves(){
     const rs = $('resStatus');
@@ -969,6 +973,8 @@ window.copyLines = async function(text){
     nophone: 'I do not have a phone number on file for you, so I am reaching out by email.'
   };
 
+  const EMAIL_HEADS = ['Your Personal Information', 'Injuries', 'Medical Treatment', 'Accident Impact', 'Insurance Information',
+    'Health Insurance', 'Lost Wages (If Applicable)', 'PIP (Personal Injury Protection) Coverage:'];
   function build(){
     const name = v('eName') || '[Claimant name]';
     const dol = fmtDate(v('eDol')) || '[date]';
@@ -1085,6 +1091,7 @@ cra + ' and I handle different portions of the claim and will work together to a
       build().split('\n').forEach(t => {
         const d = document.createElement('div');
         if (t) d.textContent = t; else d.appendChild(document.createElement('br'));
+        if (EMAIL_HEADS.includes(t.trim())) d.classList.add('hd');
         out.appendChild(d);
       });
     }
@@ -1146,7 +1153,7 @@ cra + ' and I handle different portions of the claim and will work together to a
       return;
     }
     const text = edited ? outText() : build();
-    await window.copyLines(text);
+    await window.copyLines(text, EMAIL_HEADS);
     status('Copied!', 'ok'); setTimeout(() => status(''), 2500);
   };
   $('eClearBtn').onclick = () => {
