@@ -607,7 +607,7 @@ window.copyLines = async function(text){
   const joinList = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
   function planLine(){
     let t = 'Attempted to contact claimant by phone; unsuccessful contact. ' +
-      (r('spoke') === 'Voicemail' ? 'Left voicemail.' : 'Unable to leave voicemail; voicemail not set up.');
+      (r('spoke') === 'Voicemail' ? 'Left voicemail.' : 'Unable to leave voicemail.');
     const items = [...form.querySelectorAll('#planOpts input:checked')].map(c => c.value);
     if (items.length) t += ' Will attempt to contact claimant again by ' + joinList(items) + '.';
     return t;
