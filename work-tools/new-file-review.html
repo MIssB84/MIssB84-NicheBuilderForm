@@ -192,12 +192,6 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="airbags" value="No">No</label>
           <label><input type="radio" name="airbags" value="Unknown">Unknown</label>
         </div>
-        <span class="sub">Seatbelt locked</span>
-        <div class="opts">
-          <label><input type="radio" name="beltLock" value="Yes">Yes</label>
-          <label><input type="radio" name="beltLock" value="No">No</label>
-          <label><input type="radio" name="beltLock" value="Unknown">Unknown</label>
-        </div>
         <span class="sub">Impact notes (optional)</span>
         <textarea id="impactNotes"></textarea>
       </div>
@@ -626,7 +620,6 @@ aside .card{border-top-color:var(--gold)}
       readPax().forEach((p, i) => { if (p.name || p.info) L.push('* Passenger ' + (i + 1) + ': ' + withNote(p.name, p.info)); });
       L.push(line('Impact Rating, per Claimant', r('impactClmnt')));
       L.push(line('Airbags deployed', r('airbags')));
-      L.push(line('Seatbelt locked', r('beltLock')));
       if (v('impactNotes')) L.push('Impact notes: ' + v('impactNotes'));
       const sb = r('seatbelt');
       L.push(line('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb));
@@ -816,7 +809,7 @@ aside .card{border-top-color:var(--gold)}
     followDays:['Next Follow up'],followOther:['Next Follow up'],notes:['Notes:'],medAmt:['Medicals:','TOTAL'],medDays:['Medicals:'],gensAmt:['Gens:','TOTAL'],
     oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL'],neededNew:['Needed from']};
   const BY_NAME = {liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Spoke with','Attempted to contact'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
-    airbags:['Airbags'],beltLock:['Seatbelt locked'],seatbelt:['Wearing a seatbelt'],ambulance:['Ambulance'],medi:['Medicare'],
+    airbags:['Airbags'],seatbelt:['Wearing a seatbelt'],ambulance:['Ambulance'],medi:['Medicare'],
     loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Gens:','TOTAL'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
   function keysFor(el){
     if (!el) return [];
