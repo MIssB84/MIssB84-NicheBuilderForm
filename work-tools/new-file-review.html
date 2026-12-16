@@ -584,12 +584,20 @@ aside .card{border-top-color:var(--gold)}
           <label class="gold"><input type="radio" name="tContact" value="nocall">No call — no phone number on file</label>
         </div>
       </div>
-      <div class="f full" data-req>
+      <div class="f full">
+        <span class="lbl">What's this text for?</span>
+        <div class="opts">
+          <label><input type="radio" name="tPurpose" value="ask" checked>Asking for info</label>
+          <label class="gold"><input type="radio" name="tPurpose" value="info">Info only — got what I needed</label>
+        </div>
+        <div class="hint">"Info only" sends your name, the claim info and the PD adjuster's contact, with nothing for them to send back.</div>
+      </div>
+      <div class="f full" data-req id="tEmailWrap">
         <span class="lbl">Email</span>
         <div class="opts">
           <label><input type="radio" name="tEmail" value="yes">Email sent</label>
           <label><input type="radio" name="tEmail" value="plan">Will send an email</label>
-          <label><input type="radio" name="tEmail" value="none">Not sending an email</label>
+          <label><input type="radio" name="tEmail" value="none">Not sending an email — texting instead</label>
           <label class="gold"><input type="radio" name="tEmail" value="no">No email on file</label>
         </div>
         <div class="hint">"Email sent" and "Will send" fill in the date of loss and PD adjuster's name and phone from the Email tab. "No email on file" asks them to text back their email address.</div>
@@ -1476,9 +1484,25 @@ cra + ' and I handle different portions of the claim and will work together to a
     no: 'Please reply to this text with your best email address so I can send you the information I need. This number can receive texts but cannot receive calls.'
   };
 
+  const infoOnly = () => r('tPurpose') === 'info';
+
   function build(){
     const c = r('tContact'), em = r('tEmail') || 'yes';
     const hello = 'Hello ' + (v('tName') || '[Claimant name]') + ' - ';
+    const intro = 'my name is Dania and I am the Bodily Injury Adjuster handling the injury-related portion of your ' +
+      (fmtDate(v('tDol')) || '[date]') + ' accident (claim number ' + (v('tClaim') || '[claim #]') + ').';
+    const pd = 'For questions regarding liability, insurance coverage, vehicle damage, rental transportation, or repairs, please contact the Property Damage/Liability Adjuster: ' +
+      (v('tCra') || '[PD adjuster]') + ' at ' + (fmtPhone(v('tPhone')) || '[phone]') + '.';
+    const phoneLine = ' To speak with me by phone, please call ' + MY_PHONE + ' (that line cannot receive texts). Thank you.';
+    if (infoOnly()) {
+      const thisIs = 'This is Dania, the Bodily Injury Adjuster handling the injury-related portion of your ' +
+        (fmtDate(v('tDol')) || '[date]') + ' accident (claim number ' + (v('tClaim') || '[claim #]') + ').';
+      const p1 = hello + (c === 'spoke'
+        ? 'Thank you for speaking with me today. ' + thisIs
+        : thisIs + (OPEN[c] ? ' ' + OPEN[c] : ''));
+      const p3 = 'If you have any questions about the injury portion of your claim, you can reply to this text, but this number cannot receive calls.' + phoneLine;
+      return [p1, '', pd, '', p3].join('\n');
+    }
     const p1 = (c === 'spoke'
         ? hello + 'Thank you for speaking with me today.'
         : hello + 'My name is Dania and I am the Bodily Injury Adjuster handling the injury-related portion of your ' +
@@ -1495,7 +1519,7 @@ cra + ' and I handle different portions of the claim and will work together to a
   const out = $('tOut');
   let edited = false, curKeys = [];
   const KEYS = {
-    tContact: ['~Thank you for speaking', '~I tried calling'], tEmail: ['~email', '~Email'], tName: ['Hello'], tDol: ['Hello'], tClaim: ['Hello'],
+    tContact: ['~Thank you for speaking', '~I tried calling'], tEmail: ['~email', '~Email'], tPurpose: ['Hello', 'If you have any questions', 'Please'], tName: ['Hello'], tDol: ['Hello'], tClaim: ['Hello'],
     tCra: ['For questions regarding'], tPhone: ['For questions regarding']
   };
   const match = (t, k) => k[0] === '~' ? t.includes(k.slice(1)) : t.startsWith(k);
@@ -1542,6 +1566,7 @@ cra + ' and I handle different portions of the claim and will work together to a
   ['input', 'change'].forEach(ev => $('eform').addEventListener(ev, () => { autoCarry(); clearMissing(); render(); }));
 
   function syncFromBtn(){
+    $('tEmailWrap').classList.toggle('hide', infoOnly());
     const b = $('tFromEmail'); b.disabled = !emailCarries() && !!r('tEmail');
     b.title = b.disabled ? 'No email for this one, so there are no email details to use' : '';
     b.style.opacity = b.disabled ? '.45' : ''; b.style.cursor = b.disabled ? 'not-allowed' : '';
@@ -1556,7 +1581,8 @@ cra + ' and I handle different portions of the claim and will work together to a
 
   // ---- Required ----
   function filled(w){
-    if (r('tContact') === 'spoke' && w.querySelector('#tDol, #tClaim')) return true;
+    if (w.id === 'tEmailWrap' && infoOnly()) return true;
+    if (r('tContact') === 'spoke' && !infoOnly() && w.querySelector('#tDol, #tClaim')) return true;
     const radios = w.querySelectorAll('input[type=radio]');
     if (radios.length) return [...radios].some(x => x.checked);
     const el = w.querySelector('input, select, textarea');
