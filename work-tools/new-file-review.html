@@ -83,6 +83,9 @@ aside .card{border-top-color:var(--gold)}
 .rstat{font-size:12.5px;color:var(--muted)}
 .rstat.err{color:var(--req)}
 .rstat.ok{color:var(--gold);font-weight:700}
+.ncl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;margin-top:8px}
+.nclHead{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.nclHead .x{border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:6px;width:32px;height:34px;cursor:pointer;font-size:16px;flex:none}
 .oopRow{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;align-items:center;margin-top:8px}
 .oopRow .x{border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:6px;width:32px;height:34px;cursor:pointer;font-size:16px}
 .pax{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px}
@@ -131,6 +134,18 @@ aside .card{border-top-color:var(--gold)}
 <div class="wrap">
 <form id="form" autocomplete="off">
 
+  <!-- CLAIM INFO (not on the note) -->
+  <div class="card" id="claimCard">
+    <h2>Claim Info</h2>
+    <div class="hint" style="margin:-6px 0 12px">Not on the note. Fills in the Contact Email and Contact Text tabs for you.</div>
+    <div class="grid">
+      <div class="f"><label class="lbl" for="rcClaim">Claim number</label><input type="text" id="rcClaim"></div>
+      <div class="f"><label class="lbl" for="rcDol">Date of loss</label><input type="date" id="rcDol"></div>
+      <div class="f"><label class="lbl" for="rcCra">PD adjuster name</label><input type="text" id="rcCra"></div>
+      <div class="f"><label class="lbl" for="rcPhone">PD adjuster phone</label><input type="text" id="rcPhone" inputmode="tel" placeholder="(555) 555-5555"></div>
+    </div>
+  </div>
+
   <!-- FILE REVIEW -->
   <div class="card">
     <h2>New File Review</h2>
@@ -147,22 +162,8 @@ aside .card{border-top-color:var(--gold)}
       <div class="f"><label class="lbl" for="lossState">Loss State</label><select id="lossState" class="states"></select></div>
       <div class="f full" data-req id="neededWrap">
         <span class="lbl">Needed from Claimant Prior to Call</span>
-        <div class="opts" id="neededStd">
-          <label><input type="checkbox" value="DOB">DOB</label>
-          <label><input type="checkbox" value="SSN">SSN</label>
-          <label><input type="checkbox" value="Address">Address</label>
-          <label><input type="checkbox" value="Gender">Gender</label>
-          <label><input type="checkbox" value="Email">Email</label>
-          <label><input type="checkbox" value="Injuries and treatment">Injuries &amp; treatment</label>
-          <label><input type="checkbox" value="Confirm any out of pocket expenses">Confirm any OOPE</label>
-          <label><input type="checkbox" value="Confirm any loss of earnings">Confirm any loss of earnings</label>
-          <label class="gold"><input type="checkbox" id="neededNA" value="N/A">N/A — nothing needed</label>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <input type="text" id="neededNew" placeholder="Add another item, then press Enter">
-          <button type="button" class="btn ghost" id="neededAdd">Add</button>
-        </div>
-        <div class="chips" id="neededChips"></div>
+        <div id="nclList"></div>
+        <button type="button" class="btn ghost" id="nclAdd" style="margin-top:8px">+ Add another claimant</button>
       </div>
       <div class="f full" data-req id="lossWrap"><label class="lbl" for="lossFacts">Loss Facts / Mechanism of Injury</label><textarea id="lossFacts" class="big"></textarea></div>
       <div class="f full">
@@ -677,7 +678,6 @@ window.copyLines = async function(text, heads){
   const r = name => { const e = form.querySelector('input[name="' + name + '"]:checked'); return e ? e.value : ''; };
   const line = (label, val) => val ? label + ': ' + val : label + ':';
   const TIERS = { 'NT': [0, '', 1500], '1': [5000, 60, 2500], '2': [10000, 60, 2500], '3': [15000, 60, 2500] };
-  let custom = [];
 
   // ---- Dropdown options ----
   const MAIN = ['CA','AZ','AK','HI','WA','OR','ID'];
@@ -742,9 +742,13 @@ window.copyLines = async function(text, heads){
     const ps = v('policyState'), ls = v('lossState');
     L.push(line('Policy State/Loss State', (ps || ls) ? ps + '/' + ls : ''));
     L.push('Needed from Claimant Prior to Call:');
-    const needed = $('neededNA').checked ? ['N/A'] :
-      [...form.querySelectorAll('#neededStd input:checked')].map(c => c.value).concat(custom);
-    if (needed.length) needed.forEach(x => L.push('* ' + x)); else L.push('* ');
+    const ncl = readNeeded();
+    if (ncl.length === 1 && !ncl[0].name) {
+      const needed = ncl[0].na ? ['N/A'] : ncl[0].items;
+      if (needed.length) needed.forEach(x => L.push('* ' + x)); else L.push('* ');
+    } else {
+      ncl.forEach((c, i) => L.push(line('* ' + (c.name || 'Claimant ' + (i + 1)), c.na ? 'N/A' : c.items.join(', '))));
+    }
     if (liab !== 'Pending') L.push(line('Loss Facts/ Mechanism of Injury', v('lossFacts')));
     L.push(line('Impact Rating', r('impactMine')));
 
@@ -886,7 +890,7 @@ window.copyLines = async function(text, heads){
     if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
     if (noContact() && (wrap.closest('#injCard, #insCard, #oopCard, #loeCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (wrap.id === 'planWrap') return !noContact() || !!form.querySelector('#planOpts input:checked');
-    if (wrap.id === 'neededWrap') return !!form.querySelector('#neededStd input:checked') || custom.length > 0;
+    if (wrap.id === 'neededWrap') return readNeeded().every(c => c.na || c.items.length > 0);
     if (wrap.id === 'medWrap' || wrap.id === 'medDaysWrap') { if (r('tier') === 'NT') return true; }
     if (wrap.id === 'futWrap') return r('tier') !== 'NT' || (r('futRes') === 'Other' ? !!v('futOther') : !!r('futRes'));
     if (wrap.id === 'oopeWrap' || wrap.id === 'lwWrap') {
@@ -982,28 +986,56 @@ window.copyLines = async function(text, heads){
     $('loeFields').classList.toggle('hide', r('loe') !== 'Yes');
     $('oemrPanel').classList.toggle('hide', r('oemr') !== 'Yes');
     form.querySelectorAll('[data-na]').forEach(c => { $(c.dataset.na).disabled = c.checked; });
-    const naNeeded = $('neededNA').checked;
-    form.querySelectorAll('#neededStd input:not(#neededNA)').forEach(c => { c.disabled = naNeeded; if (naNeeded) c.checked = false; });
-    $('neededNew').disabled = naNeeded; $('neededAdd').disabled = naNeeded;
+    document.querySelectorAll('#nclList .ncl').forEach(b => {
+      const na = b.querySelector('.nclNA').checked;
+      b.querySelectorAll('.nclOpts input:not(.nclNA)').forEach(c => { c.disabled = na; if (na) c.checked = false; });
+      b.querySelector('.nclNew').disabled = na; b.querySelector('.nclAddItem').disabled = na;
+    });
+    const many = document.querySelectorAll('#nclList .ncl').length > 1;
+    document.querySelectorAll('#nclList .ncl .x').forEach(x => x.classList.toggle('hide', !many));
     form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
     $('resTotal').textContent = money(reserves().total);
     $('oTotal').textContent = money(oemrTotal());
     renderOut();
   }
 
-  function renderChips(){
-    $('neededChips').innerHTML = '';
-    custom.forEach((t, i) => {
+  // ---- Needed from Claimant: one checklist per claimant ----
+  const NEED_ITEMS = [['DOB', 'DOB'], ['SSN', 'SSN'], ['Address', 'Address'], ['Gender', 'Gender'], ['Email', 'Email'],
+    ['Injuries and treatment', 'Injuries &amp; treatment'], ['Confirm any out of pocket expenses', 'Confirm any OOPE'],
+    ['Confirm any loss of earnings', 'Confirm any loss of earnings']];
+  function readNeeded(){
+    return [...document.querySelectorAll('#nclList .ncl')].map(b => ({
+      name: b.querySelector('.nclName').value.trim(),
+      na: b.querySelector('.nclNA').checked,
+      items: [...b.querySelectorAll('.nclOpts input:checked:not(.nclNA)')].map(c => c.value).concat(b._custom)
+    }));
+  }
+  function renderNclChips(b){
+    const box = b.querySelector('.nclChips'); box.innerHTML = '';
+    b._custom.forEach((t, i) => {
       const c = document.createElement('span'); c.className = 'chip'; c.textContent = t;
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = 'Remove';
-      b.onclick = () => { custom.splice(i, 1); renderChips(); sync(); };
-      c.appendChild(b); $('neededChips').appendChild(c);
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.title = 'Remove';
+      x.onclick = () => { b._custom.splice(i, 1); renderNclChips(b); sync(); };
+      c.appendChild(x); box.appendChild(c);
     });
   }
-  function addNeeded(){
-    const t = v('neededNew'); if (!t) return;
-    custom.push(t); $('neededNew').value = ''; renderChips(); sync();
+  function addClaimant(){
+    const b = document.createElement('div'); b.className = 'ncl'; b._custom = [];
+    b.innerHTML = '<div class="nclHead"><input type="text" class="nclName" placeholder="Claimant name (optional if there\'s only one)">' +
+      '<button type="button" class="x" title="Remove this claimant">×</button></div>' +
+      '<div class="opts nclOpts">' + NEED_ITEMS.map(([val, lbl]) => '<label><input type="checkbox" value="' + val + '">' + lbl + '</label>').join('') +
+      '<label class="gold"><input type="checkbox" class="nclNA" value="N/A">N/A — nothing needed</label></div>' +
+      '<div class="row" style="margin-top:8px"><input type="text" class="nclNew" placeholder="Add another item, then press Enter">' +
+      '<button type="button" class="btn ghost nclAddItem">Add</button></div><div class="chips nclChips"></div>';
+    const addItem = () => { const inp = b.querySelector('.nclNew'), t = inp.value.trim(); if (!t) return; b._custom.push(t); inp.value = ''; renderNclChips(b); sync(); };
+    b.querySelector('.nclAddItem').onclick = addItem;
+    b.querySelector('.nclNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } });
+    b.querySelector('.x').onclick = () => { b.remove(); sync(); };
+    $('nclList').appendChild(b);
+    return b;
   }
+  $('nclAdd').onclick = () => { addClaimant().querySelector('.nclName').focus(); sync(); };
+  addClaimant();
 
   // ---- Preview: editable + follow-along highlight ----
   let edited = false, curKeys = [];
@@ -1037,7 +1069,7 @@ window.copyLines = async function(text, heads){
     daysMissed:['Number of Work Days'],occupation:['Occupation'],rate:['Hourly Rate'],schedule:['Works Days'],totalLW:['Total Lost Wages'],drNote:['Doctors note'],
     oSpecials:['Specials considered'],oOope:['OOPE considered','Amount paid'],oLw:['Lost wages considered','Amount paid'],oGens:['Gens considered','Amount paid'],
     followDays:['Next Follow up'],followOther:['Next Follow up'],notes:['Notes:'],medAmt:['Medicals:','TOTAL'],medDays:['Medicals:'],gensAmt:['Gens:','TOTAL'],
-    oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL'],neededNew:['Needed from']};
+    oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL']};
   const BY_NAME = {liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Spoke with','Attempted to contact'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
     airbags:['Airbags'],beltLock:['Seatbelt locked'],emsTx:['Transported'],ownHosp:['Went to hospital'],seatbelt:['Wearing a seatbelt'],ems:['EMS on scene','Transported','Went to hospital'],medi:['Medicare'],
     loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Meds:','Futures:','Gens:','TOTAL'],futRes:['Futures:'],futOther:['Futures:'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
@@ -1087,11 +1119,9 @@ window.copyLines = async function(text, heads){
     markManual(t);
     if (t.id === 'passengers') renderPax();
     if (t.name === 'spoke' && noContact() && !r('oemr')) form.querySelector('input[name="oemr"][value="No"]').checked = true;
-    if (t.id === 'neededNA' && t.checked) { custom = []; renderChips(); }
+    if (t.classList.contains('nclNA') && t.checked) { const b = t.closest('.ncl'); b._custom = []; renderNclChips(b); }
     sync();
   });
-  $('neededAdd').onclick = addNeeded;
-  $('neededNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNeeded(); } });
 
   const status = (msg, cls) => { const s = $('status'); s.textContent = msg; s.className = cls || ''; };
 
@@ -1129,7 +1159,7 @@ window.copyLines = async function(text, heads){
 
   $('clearBtn').onclick = () => {
     if (!confirm('Clear the whole form?')) return;
-    form.reset(); delete manualRes.oopeRes; delete manualRes.lwRes; custom = []; renderChips(); pax = []; $('paxList').innerHTML = ''; $('oopList').innerHTML = '';
+    form.reset(); delete manualRes.oopeRes; delete manualRes.lwRes; $('nclList').innerHTML = ''; addClaimant(); pax = []; $('paxList').innerHTML = ''; $('oopList').innerHTML = '';
     form.querySelectorAll('textarea').forEach(t => t.style.height = '');
     document.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
     edited = false; $('editedBar').classList.remove('show'); curKeys = [];
@@ -1162,7 +1192,7 @@ window.copyLines = async function(text, heads){
   }
   form.addEventListener('focusin', e => {
     const t = e.target;
-    if (!t.matches('textarea, input[type=text]') || t.id === 'neededNew') return;
+    if (!t.matches('textarea, input[type=text]') || t.classList.contains('nclNew')) return;
     target = t;
     $('scratchTarget').textContent = labelFor(t).replace(/\s*\*\s*$/, '').trim();
   });
@@ -1230,6 +1260,37 @@ window.copyLines = async function(text, heads){
     finally { window.confirm = ask; }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
+})();
+</script>
+<script>
+// ===== Claim Info (New File Review) -> Contact Email + Contact Text =====
+// Fills a field on the other tabs unless you've typed in that field yourself.
+(function(){
+  const $ = id => document.getElementById(id);
+  const fmtPhone = s => {
+    let d = s.replace(/\D/g, '');
+    if (d.length === 11 && d[0] === '1') d = d.slice(1);
+    return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : s.trim();
+  };
+  const MAP = { rcClaim: ['tClaim'], rcDol: ['eDol', 'tDol'], rcCra: ['eCra', 'tCra'], rcPhone: ['ePhone', 'tPhone'] };
+  // Typing in a target field yourself stops it from being filled from Claim Info
+  Object.values(MAP).flat().forEach(id => $(id).addEventListener('input', e => { if (e.isTrusted) delete $(id).dataset.rc; }));
+  function push(src){
+    const val = src.id === 'rcPhone' ? fmtPhone(src.value) : src.value.trim();
+    MAP[src.id].forEach(id => {
+      const t = $(id);
+      if (t.value && !t.dataset.rc) return;
+      if (t.value === val) return;
+      t.value = val;
+      if (val) t.dataset.rc = '1'; else delete t.dataset.rc;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      t.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+  Object.keys(MAP).forEach(id => {
+    $(id).addEventListener('input', () => push($(id)));
+    $(id).addEventListener('change', () => { if (id === 'rcPhone') $(id).value = fmtPhone($(id).value); push($(id)); });
+  });
 })();
 </script>
 <script>
