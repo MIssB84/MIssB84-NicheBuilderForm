@@ -86,13 +86,16 @@ aside .card{border-top-color:var(--gold)}
 #status{font-size:12.5px;color:var(--muted)}
 #status.err{color:var(--req)}
 #status.ok{color:var(--gold);font-weight:700}
-#scratch{position:fixed;left:16px;bottom:16px;width:380px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;box-shadow:0 8px 28px rgba(62,44,53,.2);z-index:60}
-#scratch .sh{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;cursor:move;user-select:none;touch-action:none}
+#scratch{padding:0;margin-bottom:14px;border-top-color:var(--gold);flex:none}
+#tab-review aside{display:flex;flex-direction:column;max-height:calc(100vh - 32px)}
+#tab-review aside > .card:last-child{flex:1 1 auto;min-height:220px;display:flex;flex-direction:column;margin-bottom:0}
+#tab-review aside #out{flex:1 1 auto;max-height:none;min-height:120px}
+@media (max-width:1000px){#tab-review aside{max-height:none}}
+#scratch .sh{display:flex;align-items:center;gap:8px;padding:10px 12px 8px 16px}
 #scratch .sh b{font:600 15px Georgia,"Times New Roman",serif;color:var(--mauve);flex:1}
 #scratch .sh button{border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:6px;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:3px 8px;cursor:pointer}
-#scratch .sb{padding:0 12px 12px}
-#scratchText{min-height:170px;max-height:55vh;resize:vertical;overflow:auto}
-#scratch.min{width:auto}
+#scratch .sb{padding:0 16px 14px}
+#scratchText{min-height:130px;max-height:40vh;resize:vertical;overflow:auto}
 #scratch.min .sb{display:none}
 #scratch .target{font-size:12px;color:var(--muted);margin:6px 0 8px}
 #scratch .target b{color:var(--mauve)}
@@ -411,22 +414,8 @@ aside .card{border-top-color:var(--gold)}
 </form>
 
 <aside>
-  <div class="card">
-    <h2>Your Note</h2>
-    <div class="hint" style="margin:-6px 0 8px">Click into the note to edit it by hand. The line you're working on in the form is highlighted.</div>
-    <div class="edited" id="editedBar"><span>You edited the note by hand, so the form won't change it now.</span><button type="button" id="resyncBtn">Undo edits &amp; re-sync</button></div>
-    <div id="out" contenteditable="true" spellcheck="true"></div>
-    <div class="actions">
-      <button type="button" class="btn" id="copyBtn">Copy note</button>
-      <button type="button" class="btn ghost" id="copyResBtn2">Copy reserves only</button>
-      <button type="button" class="btn ghost" id="clearBtn">Clear form</button>
-      <span id="status"></span>
-    </div>
-  </div>
-</aside>
-</div>
-<div id="scratch">
-  <div class="sh" id="scratchHead" title="Drag to move">
+  <div id="scratch" class="card">
+  <div class="sh" id="scratchHead">
     <b>Scratch Pad</b>
     <button type="button" id="scratchMin">Minimize</button>
   </div>
@@ -441,6 +430,21 @@ aside .card{border-top-color:var(--gold)}
     <div class="hint">Highlight text (or just click on a line), then Move to field. Ctrl + Enter works too.</div>
     <div id="scratchMsg"></div>
   </div>
+</div>
+
+  <div class="card">
+    <h2>Your Note</h2>
+    <div class="hint" style="margin:-6px 0 8px">Click into the note to edit it by hand. The line you're working on in the form is highlighted.</div>
+    <div class="edited" id="editedBar"><span>You edited the note by hand, so the form won't change it now.</span><button type="button" id="resyncBtn">Undo edits &amp; re-sync</button></div>
+    <div id="out" contenteditable="true" spellcheck="true"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="copyBtn">Copy note</button>
+      <button type="button" class="btn ghost" id="copyResBtn2">Copy reserves only</button>
+      <button type="button" class="btn ghost" id="clearBtn">Clear form</button>
+      <span id="status"></span>
+    </div>
+  </div>
+</aside>
 </div>
 </section>
 
@@ -1080,20 +1084,6 @@ window.copyLines = async function(text, heads){
     $('scratchMin').textContent = min ? 'Open' : 'Minimize';
   };
 
-  // Drag by the header
-  const head = $('scratchHead');
-  head.addEventListener('pointerdown', e => {
-    if (e.target.tagName === 'BUTTON') return;
-    const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-    head.setPointerCapture && head.setPointerCapture(e.pointerId);
-    const moveTo = ev => {
-      const x = Math.min(Math.max(0, ev.clientX - dx), window.innerWidth - 80);
-      const y = Math.min(Math.max(0, ev.clientY - dy), window.innerHeight - 40);
-      box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.bottom = 'auto';
-    };
-    const up = () => { head.removeEventListener('pointermove', moveTo); head.removeEventListener('pointerup', up); };
-    head.addEventListener('pointermove', moveTo); head.addEventListener('pointerup', up);
-  });
 })();
 </script>
 <script>
