@@ -83,6 +83,8 @@ aside .card{border-top-color:var(--gold)}
 .rstat{font-size:12.5px;color:var(--muted)}
 .rstat.err{color:var(--req)}
 .rstat.ok{color:var(--gold);font-weight:700}
+.locked{opacity:.4;pointer-events:none;filter:grayscale(.3)}
+.lockNote{margin-top:10px;padding:8px 12px;border:1px dashed var(--gold);border-radius:8px;background:var(--gold-soft);color:#7d6128;font-size:12.5px;font-weight:600}
 .ncl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;margin-top:8px}
 .nclHead{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .nclHead .x{border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:6px;width:32px;height:34px;cursor:pointer;font-size:16px;flex:none}
@@ -166,16 +168,18 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="liab" value="Denied">Denied</label>
         </div>
         <div id="liabAdv" class="hide" style="margin-top:8px">
-          <div class="row" style="max-width:420px">
-            <div class="money" style="max-width:120px"><input type="text" id="liabPct" inputmode="decimal" placeholder="e.g. 100" style="padding-left:9px;padding-right:24px"><span style="left:auto;right:9px">%</span></div>
-            <div class="opts"><label class="gold"><input type="checkbox" id="liabAlign">I am in alignment</label></div>
-          </div>
-          <div class="hint">Type just the number. The note shows the % for you. Alignment is required.</div>
+          <div class="money" style="max-width:120px"><input type="text" id="liabPct" inputmode="decimal" placeholder="e.g. 100" style="padding-left:9px;padding-right:24px"><span style="left:auto;right:9px">%</span></div>
+          <div class="hint">Type just the number. The note shows the % for you.</div>
         </div>
+        <div id="liabDeny" class="hide" style="margin-top:8px">
+          <textarea id="liabReason" placeholder="Why liability is being denied"></textarea>
+        </div>
+        <div id="liabAlignRow" class="opts hide" style="margin-top:8px"><label class="gold"><input type="checkbox" id="liabAlign">I am in alignment (required)</label></div>
         <div class="row hide" id="liabCopyRow" style="margin-top:10px">
-          <button type="button" class="btn ghost" id="liabCopy">Copy liability</button>
+          <button type="button" class="btn" id="liabCopy">Copy liability</button>
           <span class="rstat" id="liabMsg"></span>
         </div>
+        <div class="lockNote" id="lockNote">Copy liability to unlock the rest of the form.</div>
       </div>
       <div class="f"><label class="lbl" for="policyState">Policy State</label><select id="policyState" class="states"></select></div>
       <div class="f"><label class="lbl" for="lossState">Loss State</label><select id="lossState" class="states"></select></div>
@@ -753,12 +757,22 @@ window.copyLines = async function(text, heads){
 
   const showOwn = () => r('ems') === 'No' || (r('ems') === 'Yes' && r('emsTx') === 'No');
 
+  let liabCopiedAs = null;   // the exact liability line last copied
+  function lockTargets(){
+    const after = []; let el = $('liabWrap').nextElementSibling;
+    while (el) { after.push(el); el = el.nextElementSibling; }
+    return after.concat(['contactCard', 'injCard', 'insCard', 'oopCard', 'loeCard', 'resolCard', 'resCard'].map(id => $(id)));
+  }
   function liabLine(){
     const liab = r('liab');
     let txt = liab;
+    const align = $('liabAlign').checked ? ' I am in alignment.' : '';
     if (liab === 'Adverse') {
       const pct = v('liabPct').replace(/%/g, '').trim();
-      txt = (pct ? pct + '% adverse' : 'Adverse') + ' to Insured.' + ($('liabAlign').checked ? ' I am in alignment.' : '');
+      txt = (pct ? pct + '% adverse' : 'Adverse') + ' to Insured.' + align;
+    } else if (liab === 'Denied') {
+      const why = v('liabReason').replace(/[.\s]+$/, '');
+      txt = 'Denied' + (why ? ' - ' + why : '') + '.' + align;
     }
     return line('Liability', txt);
   }
@@ -920,7 +934,12 @@ window.copyLines = async function(text, heads){
     if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
     if (noContact() && (wrap.closest('#injCard, #insCard, #oopCard, #loeCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (wrap.id === 'planWrap') return !noContact() || !!form.querySelector('#planOpts input:checked');
-    if (wrap.id === 'liabWrap') return r('liab') !== 'Adverse' || (!!v('liabPct').replace(/%/g, '').trim() && $('liabAlign').checked);
+    if (wrap.id === 'liabWrap') {
+      const l = r('liab');
+      if (l === 'Adverse') return !!v('liabPct').replace(/%/g, '').trim() && $('liabAlign').checked;
+      if (l === 'Denied') return !!v('liabReason') && $('liabAlign').checked;
+      return true;
+    }
     if (wrap.id === 'neededWrap') return readNeeded().every(c => (c.na || c.items.length > 0) && (!multi() || !!c.name));
     if (wrap.id === 'medWrap' || wrap.id === 'medDaysWrap') { if (r('tier') === 'NT') return true; }
     if (wrap.id === 'futWrap') return r('tier') !== 'NT' || (r('futRes') === 'Other' ? !!v('futOther') : !!r('futRes'));
@@ -1032,8 +1051,16 @@ window.copyLines = async function(text, heads){
     });
     $('nclAdd').classList.toggle('hide', !m);
     document.querySelectorAll('#nclList .ncl .x').forEach(x => x.classList.toggle('hide', !m || blocks().length < 3));
-    $('liabAdv').classList.toggle('hide', r('liab') !== 'Adverse');
-    $('liabCopyRow').classList.toggle('hide', !r('liab'));
+    const lb = r('liab');
+    $('liabAdv').classList.toggle('hide', lb !== 'Adverse');
+    $('liabDeny').classList.toggle('hide', lb !== 'Denied');
+    $('liabAlignRow').classList.toggle('hide', lb !== 'Adverse' && lb !== 'Denied');
+    $('liabCopyRow').classList.toggle('hide', !lb);
+    const unlocked = !!lb && liabCopiedAs === liabLine();
+    lockTargets().forEach(el => { el.classList.toggle('locked', !unlocked); el.inert = !unlocked; });
+    $('lockNote').classList.toggle('hide', unlocked);
+    $('lockNote').textContent = !lb ? 'Pick liability, then copy it to unlock the rest of the form.'
+      : liabCopiedAs ? 'Liability changed. Copy it again to unlock the rest of the form.' : 'Copy liability to unlock the rest of the form.';
     form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
     $('resTotal').textContent = money(reserves().total);
     $('oTotal').textContent = money(oemrTotal());
@@ -1104,7 +1131,7 @@ window.copyLines = async function(text, heads){
   $('resyncBtn').onclick = () => { edited = false; $('editedBar').classList.remove('show'); renderOut(); };
 
   // Which note lines each form field writes to
-  const BY_ID = {liabPct:['Liability'],liabAlign:['Liability'],policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],spokeCustom:['Spoke with'],vmNotes:['Spoke with','Notes:'],
+  const BY_ID = {liabPct:['Liability'],liabReason:['Liability'],liabAlign:['Liability'],policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],spokeCustom:['Spoke with'],vmNotes:['Spoke with','Notes:'],
     feeling:['How are you feeling'],passengers:['Passengers'],impactNotes:['Impact notes'],seatbeltOther:['Wearing a seatbelt'],pain:['Pain rating'],
     injuryDetails:['Injury Details'],priorHistory:['Prior Injuries'],ambulanceNotes:['EMS details'],impactClmntOther:['Impact Rating, per'],er:['ER location'],diagnostics:['Diagnostics'],
     initialTx:['Initial Treatment'],futureTx:['Future Treatment'],healthIns:['Health Insurance'],prop213:['Prop 213'],
@@ -1153,10 +1180,15 @@ window.copyLines = async function(text, heads){
     const m = $('liabMsg');
     if (!filled($('liabWrap'))) {
       $('liabWrap').classList.add('missing');
-      m.textContent = !v('liabPct').replace(/%/g, '').trim() ? 'Enter the percentage first' : 'Check "I am in alignment" first';
+      const l = r('liab');
+      m.textContent = l === 'Adverse' && !v('liabPct').replace(/%/g, '').trim() ? 'Enter the percentage first'
+        : l === 'Denied' && !v('liabReason') ? 'Enter why it is being denied first'
+        : !l ? 'Pick liability first' : 'Check "I am in alignment" first';
       m.className = 'rstat err'; return;
     }
+    if (!r('liab')) { m.textContent = 'Pick liability first'; m.className = 'rstat err'; return; }
     await window.copyLines(liabLine());
+    liabCopiedAs = liabLine(); sync();
     m.textContent = 'Copied!'; m.className = 'rstat ok';
     setTimeout(() => { m.textContent = ''; }, 2500);
   };
@@ -1213,7 +1245,7 @@ window.copyLines = async function(text, heads){
 
   $('clearBtn').onclick = () => {
     if (!confirm('Clear the whole form?')) return;
-    form.reset(); delete manualRes.oopeRes; delete manualRes.lwRes; $('nclList').innerHTML = ''; addClaimant(); pax = []; $('paxList').innerHTML = ''; $('oopList').innerHTML = '';
+    form.reset(); liabCopiedAs = null; delete manualRes.oopeRes; delete manualRes.lwRes; $('nclList').innerHTML = ''; addClaimant(); pax = []; $('paxList').innerHTML = ''; $('oopList').innerHTML = '';
     form.querySelectorAll('textarea').forEach(t => t.style.height = '');
     document.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
     edited = false; $('editedBar').classList.remove('show'); curKeys = [];
