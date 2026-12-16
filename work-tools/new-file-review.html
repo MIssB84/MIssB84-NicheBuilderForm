@@ -86,6 +86,22 @@ aside .card{border-top-color:var(--gold)}
 #status{font-size:12.5px;color:var(--muted)}
 #status.err{color:var(--req)}
 #status.ok{color:var(--gold);font-weight:700}
+#scratch{position:fixed;left:16px;bottom:16px;width:380px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;box-shadow:0 8px 28px rgba(62,44,53,.2);z-index:60}
+#scratch .sh{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;cursor:move;user-select:none;touch-action:none}
+#scratch .sh b{font:600 15px Georgia,"Times New Roman",serif;color:var(--mauve);flex:1}
+#scratch .sh button{border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:6px;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:3px 8px;cursor:pointer}
+#scratch .sb{padding:0 12px 12px}
+#scratchText{min-height:170px;max-height:55vh;resize:vertical;overflow:auto}
+#scratch.min{width:auto}
+#scratch.min .sb{display:none}
+#scratch .target{font-size:12px;color:var(--muted);margin:6px 0 8px}
+#scratch .target b{color:var(--mauve)}
+#scratch .sbtns{display:flex;gap:6px;flex-wrap:wrap}
+#scratch .sbtns .btn{padding:6px 10px;font-size:12.5px}
+#scratchMsg{font-size:12px;margin-top:6px;min-height:1em;color:var(--muted)}
+#scratchMsg.err{color:var(--req)}
+.flash{animation:flash 1.2s ease}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
 #toTop{position:fixed;right:22px;bottom:22px;width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);background:var(--mauve);color:#fff;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(62,44,53,.25);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s;z-index:50}
 #toTop.show{opacity:1;pointer-events:auto;transform:none}
 #toTop:hover{background:#8a5269}
@@ -408,6 +424,23 @@ aside .card{border-top-color:var(--gold)}
     </div>
   </div>
 </aside>
+</div>
+<div id="scratch">
+  <div class="sh" id="scratchHead" title="Drag to move">
+    <b>Scratch Pad</b>
+    <button type="button" id="scratchMin">Minimize</button>
+  </div>
+  <div class="sb">
+    <textarea id="scratchText" placeholder="Type messy notes during the call. Nothing here goes on the note unless you move it."></textarea>
+    <div class="target">Moves to: <b id="scratchTarget">click into a field in the form first</b></div>
+    <div class="sbtns">
+      <button type="button" class="btn" id="scratchMove" title="Ctrl + Enter">Move to field</button>
+      <button type="button" class="btn ghost" id="scratchToNotes">Send rest to Notes</button>
+      <button type="button" class="btn ghost" id="scratchClear">Clear</button>
+    </div>
+    <div class="hint">Highlight text (or just click on a line), then Move to field. Ctrl + Enter works too.</div>
+    <div id="scratchMsg"></div>
+  </div>
 </div>
 </section>
 
@@ -971,6 +1004,96 @@ window.copyLines = async function(text, heads){
   topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   sync();
+})();
+</script>
+<script>
+// ===== Scratch pad (New File Review tab) =====
+(function(){
+  const $ = id => document.getElementById(id);
+  const form = $('form'), pad = $('scratchText'), box = $('scratch');
+  let target = null;
+
+  function labelFor(el){
+    if (el.closest('#paxWrap')) { const p = el.closest('.pax'); return (p.querySelector('.sub').textContent) + (el.classList.contains('pn') ? ' name' : ' info'); }
+    const prev = el.previousElementSibling;
+    if (prev && prev.classList.contains('sub')) return prev.textContent;
+    const forLbl = el.id && form.querySelector('label[for="' + el.id + '"]');
+    if (forLbl) return forLbl.textContent;
+    const f = el.closest('.f'); const l = f && f.querySelector('.lbl');
+    return l ? l.textContent : (el.placeholder || 'that field');
+  }
+  form.addEventListener('focusin', e => {
+    const t = e.target;
+    if (!t.matches('textarea, input[type=text]') || t.id === 'neededNew') return;
+    target = t;
+    $('scratchTarget').textContent = labelFor(t).replace(/\s*\*\s*$/, '').trim();
+  });
+
+  const msg = (m, err) => { const x = $('scratchMsg'); x.textContent = m; x.className = err ? 'err' : ''; if (m) setTimeout(() => { if (x.textContent === m) x.textContent = ''; }, 3000); };
+
+  // Pull the highlighted text, or the whole line the cursor is on, out of the pad
+  function takeText(){
+    const val = pad.value;
+    let s = pad.selectionStart, e = pad.selectionEnd;
+    if (s === e) {
+      s = val.lastIndexOf('\n', s - 1) + 1;
+      e = val.indexOf('\n', e); if (e < 0) e = val.length;
+      if (val[e] === '\n') e++;
+    }
+    const txt = val.slice(s, e).trim();
+    if (!txt) return '';
+    pad.value = (val.slice(0, s) + val.slice(e)).replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
+    pad.selectionStart = pad.selectionEnd = Math.min(s, pad.value.length);
+    return txt;
+  }
+  function addTo(el, txt){
+    el.value = el.value.trim() ? el.value.replace(/\s+$/, '') + (el.tagName === 'TEXTAREA' ? '\n' : ' ') + txt : txt;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+
+  function move(){
+    if (!target || !document.body.contains(target)) return msg('Click into a field in the form first.', true);
+    if (target.disabled) return msg('That field is marked N/A. Uncheck N/A first.', true);
+    if (target.offsetParent === null && target.getClientRects().length === 0 && typeof window.ResizeObserver !== 'undefined') return msg('That field is hidden right now.', true);
+    const txt = takeText();
+    if (!txt) return msg('Nothing to move. Click on a line or highlight some text.', true);
+    addTo(target, txt);
+    msg('Moved to ' + $('scratchTarget').textContent + '.');
+    pad.focus();
+  }
+  $('scratchMove').onclick = move;
+  pad.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); move(); } });
+
+  $('scratchToNotes').onclick = () => {
+    const rest = pad.value.trim();
+    if (!rest) return msg('The scratch pad is already empty.', true);
+    addTo($('notes'), rest); pad.value = '';
+    msg('Sent to Notes.');
+  };
+  $('scratchClear').onclick = () => {
+    if (!pad.value.trim() || confirm('Clear the scratch pad?')) { pad.value = ''; msg(''); }
+  };
+  $('scratchMin').onclick = () => {
+    const min = box.classList.toggle('min');
+    $('scratchMin').textContent = min ? 'Open' : 'Minimize';
+  };
+
+  // Drag by the header
+  const head = $('scratchHead');
+  head.addEventListener('pointerdown', e => {
+    if (e.target.tagName === 'BUTTON') return;
+    const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    head.setPointerCapture && head.setPointerCapture(e.pointerId);
+    const moveTo = ev => {
+      const x = Math.min(Math.max(0, ev.clientX - dx), window.innerWidth - 80);
+      const y = Math.min(Math.max(0, ev.clientY - dy), window.innerHeight - 40);
+      box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.bottom = 'auto';
+    };
+    const up = () => { head.removeEventListener('pointermove', moveTo); head.removeEventListener('pointerup', up); };
+    head.addEventListener('pointermove', moveTo); head.addEventListener('pointerup', up);
+  });
 })();
 </script>
 <script>
