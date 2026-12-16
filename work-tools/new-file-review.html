@@ -171,17 +171,18 @@ aside .card{border-top-color:var(--gold)}
         <textarea id="spokeCustom" class="hide" placeholder="Type your own" style="margin-top:6px"></textarea>
         <textarea id="vmNotes" class="hide" placeholder="Notes (optional), e.g. number called" style="margin-top:6px"></textarea>
       </div>
-      <div class="f">
+      <div class="f full">
         <span class="lbl">5 Key ISO Points Updated</span>
         <div class="opts">
           <label><input type="radio" name="iso" value="Yes">Yes</label>
           <label><input type="radio" name="iso" value="No">No</label>
         </div>
       </div>
+      <div class="f full" data-req><div class="lh"><label class="lbl" for="injuryDetails">Injury Details</label><label class="na"><input type="checkbox" data-na="injuryDetails">N/A</label></div><textarea id="injuryDetails" class="big"></textarea></div>
       <div class="f"><label class="lbl" for="passengers">Passengers</label><select id="passengers"></select></div>
       <div class="f full hide" id="paxWrap"><div id="paxList"></div></div>
-      <div class="f"><label class="lbl" for="feeling">How are you feeling today (1-10)?</label><select id="feeling" class="scale"></select></div>
-      <div class="f"><label class="lbl" for="pain">Pain rating (1-10)</label><select id="pain" class="scale"></select></div>
+      <div class="f"><label class="lbl" for="feeling">How are you feeling today (1-10)?</label><input type="text" id="feeling"></div>
+      <div class="f"><label class="lbl" for="pain">Pain rating (1-10)</label><input type="text" id="pain" placeholder="e.g. 7 or 3-7 (adds /10 for you)"></div>
 
       <div class="f full">
         <span class="lbl">Impact Rating, per Claimant</span>
@@ -189,12 +190,20 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="impactClmnt" value="Minor">Minor</label>
           <label><input type="radio" name="impactClmnt" value="Moderate">Moderate</label>
           <label><input type="radio" name="impactClmnt" value="Major">Major</label>
+          <label><input type="radio" name="impactClmnt" value="Other">Other</label>
         </div>
+        <textarea id="impactClmntOther" class="hide" placeholder="Type the claimant's description" style="margin-top:6px"></textarea>
         <span class="sub">Airbags deployed</span>
         <div class="opts">
           <label><input type="radio" name="airbags" value="Yes">Yes</label>
           <label><input type="radio" name="airbags" value="No">No</label>
           <label><input type="radio" name="airbags" value="Unknown">Unknown</label>
+        </div>
+        <span class="sub">Seatbelt locked</span>
+        <div class="opts">
+          <label><input type="radio" name="beltLock" value="Yes">Yes</label>
+          <label><input type="radio" name="beltLock" value="No">No</label>
+          <label><input type="radio" name="beltLock" value="Unknown">Unknown</label>
         </div>
         <span class="sub">Impact notes (optional)</span>
         <textarea id="impactNotes"></textarea>
@@ -217,14 +226,27 @@ aside .card{border-top-color:var(--gold)}
   <div class="card" id="injCard">
     <h2>Initial Injury Information</h2>
     <div class="grid">
-      <div class="f full" data-req><div class="lh"><label class="lbl" for="injuryDetails">Injury Details</label><label class="na"><input type="checkbox" data-na="injuryDetails">N/A</label></div><textarea id="injuryDetails" class="big"></textarea></div>
       <div class="f full" data-req><div class="lh"><label class="lbl" for="priorHistory">Prior Injuries / Medical history</label><label class="na"><input type="checkbox" data-na="priorHistory">N/A</label></div><textarea id="priorHistory" class="big"></textarea></div>
-      <div class="f" data-req>
-        <span class="lbl">Ambulance from Scene</span>
+      <div class="f full" data-req>
+        <span class="lbl">EMS on scene</span>
         <div class="opts">
-          <label><input type="radio" name="ambulance" value="Yes">Yes</label>
-          <label><input type="radio" name="ambulance" value="No">No</label>
-          <label><input type="radio" name="ambulance" value="N/A">N/A</label>
+          <label><input type="radio" name="ems" value="Yes">Yes</label>
+          <label><input type="radio" name="ems" value="No">No</label>
+          <label><input type="radio" name="ems" value="N/A">N/A</label>
+        </div>
+        <div id="emsTxWrap" class="hide">
+          <span class="sub">Transported to the hospital by EMS?</span>
+          <div class="opts">
+            <label><input type="radio" name="emsTx" value="Yes">Yes</label>
+            <label><input type="radio" name="emsTx" value="No">No</label>
+          </div>
+        </div>
+        <div id="ownWrap" class="hide">
+          <span class="sub">Went to the hospital on their own?</span>
+          <div class="opts">
+            <label><input type="radio" name="ownHosp" value="Yes">Yes</label>
+            <label><input type="radio" name="ownHosp" value="No">No</label>
+          </div>
         </div>
         <textarea id="ambulanceNotes" placeholder="Details (optional)" style="margin-top:6px"></textarea>
       </div>
@@ -619,6 +641,8 @@ window.copyLines = async function(text, heads){
     return t;
   }
 
+  const showOwn = () => r('ems') === 'No' || (r('ems') === 'Yes' && r('emsTx') === 'No');
+
   // ---- Build note ----
   function build(){
     const L = [];
@@ -643,15 +667,19 @@ window.copyLines = async function(text, heads){
       const sp = r('spoke');
       L.push(line('Spoke with', sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '') : sp === 'Custom' ? v('spokeCustom') : sp));
       L.push(line('5 Key ISO Points Updated', r('iso')));
+      L.push(line('Injury Details', naVal('injuryDetails')));
       L.push(line('How are you feeling today on a scale of 1-10?', v('feeling')));
       L.push(line('Passengers', v('passengers')));
       readPax().forEach((p, i) => { if (p.name || p.info) L.push('* Passenger ' + (i + 1) + ': ' + withNote(p.name, p.info)); });
-      L.push(line('Impact Rating, per Claimant', r('impactClmnt')));
+      const ic = r('impactClmnt');
+      L.push(line('Impact Rating, per Claimant', ic === 'Other' ? v('impactClmntOther') : ic));
       L.push(line('Airbags deployed', r('airbags')));
+      L.push(line('Seatbelt locked', r('beltLock')));
       if (v('impactNotes')) L.push('Impact notes: ' + v('impactNotes'));
       const sb = r('seatbelt');
       L.push(line('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb));
-      L.push(line('Pain rating (1-10)', v('pain')));
+      const pn = v('pain').replace(/\s*\/\s*10\s*$/, '');
+      L.push(line('Pain rating (1-10)', pn ? pn + '/10' : ''));
     }
 
     // No contact: injury, insurance and loss of earnings sections are left off the note
@@ -661,9 +689,11 @@ window.copyLines = async function(text, heads){
       rows.forEach(([l, val]) => L.push(line(l, val)));
     };
     section('Initial Injury Information', [
-      ['Injury Details', naVal('injuryDetails')],
       ['Prior Injuries/Medical history', naVal('priorHistory')],
-      ['Ambulance from Scene', withNote(r('ambulance'), v('ambulanceNotes'))],
+      ['EMS on scene', r('ems')],
+      ...(r('ems') === 'Yes' ? [['Transported to hospital by EMS', r('emsTx')]] : []),
+      ...(showOwn() ? [['Went to hospital on own', r('ownHosp')]] : []),
+      ...(v('ambulanceNotes') ? [['EMS details', v('ambulanceNotes')]] : []),
       ['ER location and name', naVal('er')],
       ['Diagnostics (X-Rays/ CT/ MRI - how many & the findings?)', naVal('diagnostics')],
       ['Initial Treatment', naVal('initialTx')],
@@ -746,7 +776,7 @@ window.copyLines = async function(text, heads){
   // ---- Required check ----
   function filled(wrap){
     if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
-    if (noContact() && wrap.closest('#injCard, #insCard, #loeCard')) return true;
+    if (noContact() && (wrap.closest('#injCard, #insCard, #loeCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (wrap.id === 'planWrap') return !noContact() || !!form.querySelector('#planOpts input:checked');
     if (wrap.id === 'neededWrap') return !!form.querySelector('#neededStd input:checked') || custom.length > 0;
     if (wrap.id === 'oopeWrap' || wrap.id === 'lwWrap') {
@@ -773,6 +803,9 @@ window.copyLines = async function(text, heads){
     $('planPreview').textContent = vm ? planLine() : '';
     $('spokeOther').classList.toggle('hide', r('spoke') !== 'Other');
     $('spokeCustom').classList.toggle('hide', r('spoke') !== 'Custom');
+    $('impactClmntOther').classList.toggle('hide', r('impactClmnt') !== 'Other');
+    $('emsTxWrap').classList.toggle('hide', r('ems') !== 'Yes');
+    $('ownWrap').classList.toggle('hide', !showOwn());
     $('vmNotes').classList.toggle('hide', !vm);
     document.querySelectorAll('#contactCard .grid > .f:not(#spokeWrap)').forEach(f => f.classList.toggle('ctcHide', vm));
     $('paxWrap').classList.toggle('hide', vm || !(parseInt(v('passengers')) > 0));
@@ -834,14 +867,14 @@ window.copyLines = async function(text, heads){
   // Which note lines each form field writes to
   const BY_ID = {policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],spokeCustom:['Spoke with'],vmNotes:['Spoke with','Notes:'],
     feeling:['How are you feeling'],passengers:['Passengers'],impactNotes:['Impact notes'],seatbeltOther:['Wearing a seatbelt'],pain:['Pain rating'],
-    injuryDetails:['Injury Details'],priorHistory:['Prior Injuries'],ambulanceNotes:['Ambulance'],er:['ER location'],diagnostics:['Diagnostics'],
+    injuryDetails:['Injury Details'],priorHistory:['Prior Injuries'],ambulanceNotes:['EMS details'],impactClmntOther:['Impact Rating, per'],er:['ER location'],diagnostics:['Diagnostics'],
     initialTx:['Initial Treatment'],oop:['Out of Pocket'],futureTx:['Future Treatment'],healthIns:['Health Insurance'],prop213:['Prop 213'],
     daysMissed:['Number of Work Days'],occupation:['Occupation'],rate:['Hourly Rate'],schedule:['Works Days'],totalLW:['Total Lost Wages'],drNote:['Doctors note'],
     oSpecials:['Specials considered'],oOope:['OOPE considered','Amount paid'],oLw:['Lost wages considered','Amount paid'],oGens:['Gens considered','Amount paid'],
     followDays:['Next Follow up'],followOther:['Next Follow up'],notes:['Notes:'],medAmt:['Medicals:','TOTAL'],medDays:['Medicals:'],gensAmt:['Gens:','TOTAL'],
     oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL'],neededNew:['Needed from']};
   const BY_NAME = {liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Spoke with','Attempted to contact'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
-    airbags:['Airbags'],seatbelt:['Wearing a seatbelt'],ambulance:['Ambulance'],medi:['Medicare'],
+    airbags:['Airbags'],beltLock:['Seatbelt locked'],emsTx:['Transported'],ownHosp:['Went to hospital'],seatbelt:['Wearing a seatbelt'],ems:['EMS on scene','Transported','Went to hospital'],medi:['Medicare'],
     loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Gens:','TOTAL'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
   function keysFor(el){
     if (!el) return [];
