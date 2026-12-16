@@ -621,6 +621,10 @@ aside .card{border-top-color:var(--gold)}
         </div>
         <div class="hint">"Info only" sends your name, the claim info and the PD adjuster's contact, with nothing for them to send back.</div>
       </div>
+      <div class="f full" id="tQsWrap">
+        <div class="opts"><label class="gold"><input type="checkbox" id="tQs">Include injury &amp; work questions</label></div>
+        <div class="hint">Checks itself when you pick "Called — left voicemail." You can turn it on or off for any text.</div>
+      </div>
       <div class="f full" data-req id="tEmailWrap">
         <span class="lbl">Email</span>
         <div class="opts">
@@ -1755,14 +1759,20 @@ cra + ' and I handle different portions of the claim and will work together to a
     const p2 = 'For questions regarding liability, insurance coverage, vehicle damage, rental transportation, or repairs, please contact the Property Damage/Liability Adjuster: ' +
       (v('tCra') || '[PD adjuster]') + ' at ' + (fmtPhone(v('tPhone')) || '[phone]') + '.';
     const p3 = CLOSE[em] + ' To speak with me by phone, please call ' + MY_PHONE + ' (that line cannot receive texts). Thank you.';
-    return (pNeed ? [p1, '', pNeed, '', p2, '', p3] : [p1, '', p2, '', p3]).join('\n');
+    const qs = $('tQs').checked && !infoOnly() ? [
+      'I am following up with you to see how you are doing after the accident.',
+      'Did you have any injuries? If yes, what were your injuries? Did you seek any treatment? What treatment did you seek?',
+      '',
+      "Did you miss any work? If yes, how many days did you miss? Do you have a doctor's note? What is your occupation? What days do you work and what hours do you work? How much do you make an hour?",
+      ''] : [];
+    return [p1, ''].concat(qs, pNeed ? [pNeed, ''] : [], [p2, '', p3]).join('\n');
   }
 
   // ---- Preview ----
   const out = $('tOut');
   let edited = false, curKeys = [];
   const KEYS = {
-    tContact: ['~Thank you for speaking', '~I tried calling'], tEmail: ['~email', '~Email'], tPurpose: ['Hello', 'If you have any questions', 'Please'], tName: ['Hello'], tDol: ['Hello'], tClaim: ['Hello'],
+    tContact: ['~Thank you for speaking', '~I tried calling'], tEmail: ['~email', '~Email'], tPurpose: ['Hello', 'If you have any questions', 'Please'], tQs: ['I am following up', 'Did you have any injuries', 'Did you miss any work'], tName: ['Hello'], tDol: ['Hello'], tClaim: ['Hello'],
     tCra: ['For questions regarding'], tPhone: ['For questions regarding']
   };
   const match = (t, k) => k[0] === '~' ? t.includes(k.slice(1)) : t.startsWith(k);
@@ -1810,6 +1820,7 @@ cra + ' and I handle different portions of the claim and will work together to a
 
   function syncFromBtn(){
     $('tEmailWrap').classList.toggle('hide', infoOnly());
+    $('tQsWrap').classList.toggle('hide', infoOnly());
     const b = $('tFromEmail'); b.disabled = !emailCarries() && !!r('tEmail');
     b.title = b.disabled ? 'No email for this one, so there are no email details to use' : '';
     b.style.opacity = b.disabled ? '.45' : ''; b.style.cursor = b.disabled ? 'not-allowed' : '';
@@ -1837,6 +1848,7 @@ cra + ' and I handle different portions of the claim and will work together to a
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', () => { clearMissing(); render(); });
   form.addEventListener('change', e => {
+    if (e.target.name === 'tContact') $('tQs').checked = e.target.value === 'lvm';
     if (e.target.id === 'tPhone') e.target.value = fmtPhone(e.target.value);
     autoCarry(); syncFromBtn(); clearMissing(); render();
   });
