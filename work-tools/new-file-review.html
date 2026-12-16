@@ -372,7 +372,7 @@ aside .card{border-top-color:var(--gold)}
   </div>
 
   <!-- RESOLUTION -->
-  <div class="card">
+  <div class="card" id="resolCard">
     <h2>Resolution and Follow Up</h2>
     <div class="grid">
       <div class="f full hide" data-req id="planWrap">
@@ -502,6 +502,7 @@ aside .card{border-top-color:var(--gold)}
     <div class="actions">
       <button type="button" class="btn" id="copyBtn">Copy note</button>
       <button type="button" class="btn ghost" id="copyResBtn2">Copy reserves only</button>
+      <button type="button" class="btn ghost" id="nextClmntBtn" title="Keeps everything through Impact Rating, clears the rest">Next claimant</button>
       <button type="button" class="btn ghost" id="clearBtn">Clear form</button>
       <span id="status"></span>
     </div>
@@ -1217,6 +1218,31 @@ window.copyLines = async function(text, heads){
     document.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
     edited = false; $('editedBar').classList.remove('show'); curKeys = [];
     status(''); sync(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // ---- Next claimant: keep claim info through Impact Rating, clear everything after ----
+  $('nextClmntBtn').onclick = () => {
+    if (!confirm('Start the next claimant?\n\nKeeps Claim Info, Liability, states, Needed from Claimant, Loss Facts and Impact Rating. Clears everything after that, plus the scratch pad, the Email tab and the Text tab.')) return;
+    ['contactCard', 'injCard', 'insCard', 'oopCard', 'loeCard', 'resolCard', 'resCard'].forEach(id => {
+      $(id).querySelectorAll('input, textarea, select').forEach(el => {
+        if (el.type === 'radio' || el.type === 'checkbox') el.checked = el.defaultChecked;
+        else if (el.tagName === 'SELECT') { el.selectedIndex = Math.max(0, [...el.options].findIndex(o => o.defaultSelected)); }
+        else { el.value = el.defaultValue || ''; if (el.tagName === 'TEXTAREA') el.style.height = ''; }
+        delete el.dataset.auto;
+      });
+      $(id).querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
+    });
+    delete manualRes.oopeRes; delete manualRes.lwRes;
+    pax = []; $('paxList').innerHTML = ''; $('oopList').innerHTML = '';
+    $('scratchText').value = '';
+    edited = false; $('editedBar').classList.remove('show'); curKeys = [];
+    // Fresh Email and Text tabs, then refill them from Claim Info
+    const ask = window.confirm; window.confirm = () => true;
+    try { ['eClearBtn', 'tClearBtn'].forEach(id => $(id).click()); } finally { window.confirm = ask; }
+    ['rcClaim', 'rcDol', 'rcCra', 'rcPhone'].forEach(id => $(id).dispatchEvent(new Event('change', { bubbles: true })));
+    status('Ready for the next claimant', 'ok'); setTimeout(() => status(''), 3000);
+    sync();
+    const c = $('contactCard'); if (c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const topBtn = $('toTop');
