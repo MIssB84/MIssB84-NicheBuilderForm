@@ -548,6 +548,7 @@ aside .card{border-top-color:var(--gold)}
   <div class="card">
     <h2>Personal Information to Request</h2>
     <div class="grid">
+      <div class="f full hide" id="eWhoWrap"><label class="lbl" for="eWho">Use Needed from Claimant items for</label><select id="eWho"></select></div>
       <div class="f full">
         <div class="opts" id="ePiStd">
           <label><input type="checkbox" value="Full name">Full name</label>
@@ -562,7 +563,7 @@ aside .card{border-top-color:var(--gold)}
           <button type="button" class="btn ghost" id="ePiAdd">Add</button>
         </div>
         <div class="chips" id="ePiChips"></div>
-        <div class="hint">Best phone number checks itself when you pick "No phone number on file." If nothing is picked, this section is left out of the email.</div>
+        <div class="hint">Items you checked under Needed from Claimant on New File Review check themselves here. Best phone number checks itself when you pick "No phone number on file." If nothing is picked, this section is left out of the email.</div>
       </div>
     </div>
   </div>
@@ -636,6 +637,7 @@ aside .card{border-top-color:var(--gold)}
   <div class="card">
     <h2>Claim Details <button type="button" class="btn ghost" id="tFromEmail" style="margin-left:auto;padding:5px 10px;font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">Use details from Email tab</button></h2>
     <div class="grid">
+      <div class="f full hide" id="tWhoWrap"><label class="lbl" for="tWho">Use Needed from Claimant items for</label><select id="tWho"></select></div>
       <div class="f" data-req><label class="lbl" for="tName">Claimant name</label><input type="text" id="tName"></div>
       <div class="f" data-req><label class="lbl" for="tDol">Date of loss</label><input type="date" id="tDol"></div>
       <div class="f" data-req><label class="lbl" for="tClaim">Claim number</label><input type="text" id="tClaim"></div>
@@ -1065,6 +1067,7 @@ window.copyLines = async function(text, heads){
     $('resTotal').textContent = money(reserves().total);
     $('oTotal').textContent = money(oemrTotal());
     renderOut();
+    document.dispatchEvent(new CustomEvent('needed-change'));
   }
 
   // ---- Needed from Claimant: one checklist per claimant ----
@@ -1072,6 +1075,7 @@ window.copyLines = async function(text, heads){
     ['Injuries and treatment', 'Injuries &amp; treatment'], ['Confirm any out of pocket expenses', 'Confirm any OOPE'],
     ['Confirm any loss of earnings', 'Confirm any loss of earnings']];
   const multi = () => r('multiClmnt') === 'Yes';
+  window.reviewNeeded = () => readNeeded();
   function readNeeded(){
     return [...document.querySelectorAll('#nclList .ncl')].map(b => ({
       name: multi() ? b.querySelector('.nclName').value.trim() : '',
@@ -1405,6 +1409,25 @@ window.copyLines = async function(text, heads){
 })();
 </script>
 <script>
+// Which claimant's "Needed from Claimant" items a tab should use
+window.neededFor = function(selectId, wrapId){
+  const list = window.reviewNeeded ? window.reviewNeeded() : [];
+  const sel = document.getElementById(selectId), wrap = document.getElementById(wrapId);
+  const names = list.map((c, i) => c.name || 'Claimant ' + (i + 1));
+  if (list.length > 1) {
+    const cur = sel.value;
+    if ([...sel.options].map(o => o.textContent).join('|') !== names.join('|')) {
+      sel.innerHTML = names.map((n, i) => '<option value="' + i + '"></option>').join('');
+      [...sel.options].forEach((o, i) => o.textContent = names[i]);
+      if (cur && +cur < names.length) sel.value = cur;
+    }
+    wrap.classList.remove('hide');
+  } else wrap.classList.add('hide');
+  const c = list[list.length > 1 ? (+sel.value || 0) : 0];
+  return c && !c.na ? c.items : [];
+};
+</script>
+<script>
 // ===== Tabs =====
 (function(){
   function showTab(name, scroll){
@@ -1461,7 +1484,7 @@ window.copyLines = async function(text, heads){
 cra + ' and I handle different portions of the claim and will work together to assist you throughout the process. Please feel free to contact the appropriate adjuster based on your questions or concerns.',
 '---',
 'To help move your claim forward timely, please reply with the information below.');
-    const pi = [...form.querySelectorAll('#ePiStd input:checked')].map(x => x.value).concat(piCustom);
+    const pi = [...new Set([...form.querySelectorAll('#ePiStd input:checked')].map(x => x.value).concat(piCustom, piFromReview))];
     if (pi.length) { L.push('Your Personal Information', ''); pi.forEach(x => L.push('* ' + x)); L.push(''); }
     L.push(
 'Injuries',
@@ -1530,13 +1553,35 @@ cra + ' and I handle different portions of the claim and will work together to a
   }
 
   // ---- Personal info: custom items ----
-  let piCustom = [];
+  let piCustom = [], piFromReview = [], piDropped = new Set();
+  // Pull from New File Review > Needed from Claimant
+  const E_MAP = { DOB: 'Date of birth', SSN: 'Last 5 of your SSN', Address: 'Current address', Gender: 'Gender' };
+  const E_SKIP = ['Email', 'Injuries and treatment', 'Confirm any out of pocket expenses', 'Confirm any loss of earnings']; // already covered by the email's own questions
+  function pullNeeded(){
+    const items = window.neededFor('eWho', 'eWhoWrap');
+    const want = new Set(items.filter(x => E_MAP[x]).map(x => E_MAP[x]));
+    form.querySelectorAll('#ePiStd input').forEach(cb => {
+      if (cb.dataset.manual || !Object.values(E_MAP).includes(cb.value)) return;
+      cb.checked = want.has(cb.value);
+    });
+    piFromReview = items.filter(x => !E_MAP[x] && !E_SKIP.includes(x) && !piDropped.has(x));
+    renderPi();
+  }
+  form.querySelector('#ePiStd').addEventListener('change', e => { if (e.isTrusted) e.target.dataset.manual = '1'; });
+  document.addEventListener('needed-change', () => { pullNeeded(); render(); });
+  $('eWho').addEventListener('change', () => { pullNeeded(); render(); });
   function renderPi(){
     $('ePiChips').innerHTML = '';
     piCustom.forEach((t, i) => {
       const c = document.createElement('span'); c.className = 'chip'; c.textContent = t;
       const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = 'Remove';
       b.onclick = () => { piCustom.splice(i, 1); renderPi(); render(); };
+      c.appendChild(b); $('ePiChips').appendChild(c);
+    });
+    piFromReview.forEach(t => {
+      const c = document.createElement('span'); c.className = 'chip'; c.textContent = t; c.title = 'From New File Review';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = 'Remove';
+      b.onclick = () => { piDropped.add(t); pullNeeded(); render(); };
       c.appendChild(b); $('ePiChips').appendChild(c);
     });
   }
@@ -1628,11 +1673,12 @@ cra + ' and I handle different portions of the claim and will work together to a
   };
   $('eClearBtn').onclick = () => {
     if (!confirm('Clear the email form?')) return;
-    form.reset(); piCustom = []; renderPi(); edited = false; curKeys = []; $('eEditedBar').classList.remove('show');
+    form.reset(); piCustom = []; piDropped = new Set(); form.querySelectorAll('#ePiStd input').forEach(cb => delete cb.dataset.manual); pullNeeded(); edited = false; curKeys = []; $('eEditedBar').classList.remove('show');
     form.querySelectorAll('.missing').forEach(w => w.classList.remove('missing'));
     status(''); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  pullNeeded();
   render();
 })();
 </script>
@@ -1697,10 +1743,19 @@ cra + ' and I handle different portions of the claim and will work together to a
           (fmtDate(v('tDol')) || '[date]') + ' accident (claim number ' + (v('tClaim') || '[claim #]') + ').' +
           (OPEN[c] ? ' ' + OPEN[c] : '')) +
       EMAIL_LINE[em];
+    // Needed from Claimant items (only when there's no email covering them)
+    const T_MAP = { DOB: 'your date of birth', SSN: 'the last 5 of your SSN', Address: 'your current address', Gender: 'your gender',
+      Email: 'your email address', 'Injuries and treatment': 'a description of your injuries and any treatment so far',
+      'Confirm any out of pocket expenses': 'any out-of-pocket expenses related to the accident',
+      'Confirm any loss of earnings': 'whether you missed any work because of the accident' };
+    let needItems = (em === 'none' || em === 'no') ? window.neededFor('tWho', 'tWhoWrap') : (window.neededFor('tWho', 'tWhoWrap'), []);
+    needItems = needItems.filter(x => !(em === 'no' && x === 'Email')).map(x => T_MAP[x] || x);
+    const tJoin = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+    const pNeed = needItems.length ? (em === 'no' ? 'I also need ' : 'Please reply to this text with ') + tJoin(needItems) + '.' : '';
     const p2 = 'For questions regarding liability, insurance coverage, vehicle damage, rental transportation, or repairs, please contact the Property Damage/Liability Adjuster: ' +
       (v('tCra') || '[PD adjuster]') + ' at ' + (fmtPhone(v('tPhone')) || '[phone]') + '.';
     const p3 = CLOSE[em] + ' To speak with me by phone, please call ' + MY_PHONE + ' (that line cannot receive texts). Thank you.';
-    return [p1, '', p2, '', p3].join('\n');
+    return (pNeed ? [p1, '', pNeed, '', p2, '', p3] : [p1, '', p2, '', p3]).join('\n');
   }
 
   // ---- Preview ----
@@ -1805,6 +1860,7 @@ cra + ' and I handle different portions of the claim and will work together to a
     status(''); syncFromBtn(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  document.addEventListener('needed-change', () => render());
   syncFromBtn(); render();
 })();
 </script>
