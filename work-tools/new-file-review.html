@@ -378,14 +378,24 @@ aside .card{border-top-color:var(--gold)}
       <div class="f full" data-req>
         <span class="lbl">Tier</span>
         <div class="opts">
+          <label class="gold"><input type="radio" name="tier" value="NT">No treatment</label>
           <label><input type="radio" name="tier" value="1">Tier 1</label>
           <label><input type="radio" name="tier" value="2">Tier 2</label>
           <label><input type="radio" name="tier" value="3">Tier 3</label>
         </div>
         <div class="hint">Picking a tier fills in the defaults. You can change any amount below.</div>
       </div>
-      <div class="f" data-req><label class="lbl" for="medAmt">Medicals (up to)</label><div class="money"><span>$</span><input type="text" id="medAmt" inputmode="decimal"></div></div>
-      <div class="f" data-req><label class="lbl" for="medDays">Medicals — number of days</label><input type="number" id="medDays" min="1" step="1" inputmode="numeric"></div>
+      <div class="f" data-req id="medWrap"><label class="lbl" for="medAmt">Medicals (up to)</label><div class="money"><span>$</span><input type="text" id="medAmt" inputmode="decimal"></div></div>
+      <div class="f" data-req id="medDaysWrap"><label class="lbl" for="medDays">Medicals — number of days</label><input type="number" id="medDays" min="1" step="1" inputmode="numeric"></div>
+      <div class="f hide" data-req id="futWrap">
+        <span class="lbl">Futures</span>
+        <div class="opts">
+          <label><input type="radio" name="futRes" value="TBD">TBD</label>
+          <label><input type="radio" name="futRes" value="N/A">N/A</label>
+          <label><input type="radio" name="futRes" value="Other">Other</label>
+        </div>
+        <input type="text" id="futOther" class="hide" placeholder="Type your own" style="margin-top:6px">
+      </div>
       <div class="f" data-req><label class="lbl" for="gensAmt">Gens (up to)</label><div class="money"><span>$</span><input type="text" id="gensAmt" inputmode="decimal"></div></div>
       <div class="f"></div>
       <div class="f" data-req id="oopeWrap">
@@ -407,6 +417,15 @@ aside .card{border-top-color:var(--gold)}
         <div class="money hide" id="lwAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="lwAmt" inputmode="decimal"></div>
       </div>
       <div class="full total"><span>Reserve Total</span><b id="resTotal">$0</b></div>
+      <div class="full">
+        <span class="lbl">Quick copy</span>
+        <div class="opts" id="quickCopy">
+          <button type="button" class="btn ghost" data-copy="Liability Pending">Liability Pending</button>
+          <button type="button" class="btn ghost" data-copy="See GTV">See GTV</button>
+          <button type="button" class="btn ghost" data-copy="Reserves updated based on info we have to date">Reserves updated based on info we have to date</button>
+        </div>
+        <div class="hint" id="quickMsg">Click a button to copy that phrase.</div>
+      </div>
       <div class="full actions"><button type="button" class="btn" id="copyResBtn">Copy reserves only</button><span id="resStatus" class="rstat"></span></div>
     </div>
   </div>
@@ -623,7 +642,7 @@ window.copyLines = async function(text, heads){
   const v = id => $(id).value.trim();
   const r = name => { const e = form.querySelector('input[name="' + name + '"]:checked'); return e ? e.value : ''; };
   const line = (label, val) => val ? label + ': ' + val : label + ':';
-  const TIERS = { '1': [5000, 60, 2500], '2': [10000, 60, 2500], '3': [15000, 60, 2500] };
+  const TIERS = { 'NT': [0, '', 1500], '1': [5000, 60, 2500], '2': [10000, 60, 2500], '3': [15000, 60, 2500] };
   let custom = [];
 
   // ---- Dropdown options ----
@@ -659,7 +678,7 @@ window.copyLines = async function(text, heads){
     return { text: c, amt: 0 };
   }
   function reserves(){
-    const med = num('medAmt'), gens = num('gensAmt');
+    const med = r('tier') === 'NT' ? 0 : num('medAmt'), gens = num('gensAmt');
     const oope = resChoice('oopeRes', 'oopeAmt'), lw = resChoice('lwRes', 'lwAmt');
     return { med, gens, oope, lw, total: med + gens + oope.amt + lw.amt };
   }
@@ -779,8 +798,16 @@ window.copyLines = async function(text, heads){
   function buildReserves(){
     const L = [];
     const tier = r('tier');
-    L.push(tier ? 'Tier ' + tier : 'Tier');
     const R = reserves(), days = v('medDays');
+    if (tier === 'NT') {
+      L.push('Meds: No treatment to date');
+      L.push(line('Futures', r('futRes') === 'Other' ? v('futOther') : r('futRes')));
+      L.push(line('OOPE', R.oope.text));
+      L.push(line('Lost wages', R.lw.text));
+      L.push(line('Gens', v('gensAmt') ? 'Up to ' + money(R.gens) : ''));
+      return L;
+    }
+    L.push(tier ? 'Tier ' + tier : 'Tier');
     L.push(line('Medicals', v('medAmt') ? 'Up to ' + money(R.med) + (days ? ' for ' + days + ' days' : '') : ''));
     L.push(line('OOPE', R.oope.text));
     L.push(line('Lost wages', R.lw.text));
@@ -816,6 +843,8 @@ window.copyLines = async function(text, heads){
     if (noContact() && (wrap.closest('#injCard, #insCard, #loeCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (wrap.id === 'planWrap') return !noContact() || !!form.querySelector('#planOpts input:checked');
     if (wrap.id === 'neededWrap') return !!form.querySelector('#neededStd input:checked') || custom.length > 0;
+    if (wrap.id === 'medWrap' || wrap.id === 'medDaysWrap') { if (r('tier') === 'NT') return true; }
+    if (wrap.id === 'futWrap') return r('tier') !== 'NT' || (r('futRes') === 'Other' ? !!v('futOther') : !!r('futRes'));
     if (wrap.id === 'oopeWrap' || wrap.id === 'lwWrap') {
       const [n, amt] = wrap.id === 'oopeWrap' ? ['oopeRes', 'oopeAmt'] : ['lwRes', 'lwAmt'];
       return r(n) === 'Amount' ? !!v(amt) : !!r(n);
@@ -833,7 +862,37 @@ window.copyLines = async function(text, heads){
   }
 
   // ---- Sync UI ----
+  // ---- Reserves: pull OOPE and lost wages from what was entered earlier ----
+  // Stops for each one once you pick or type something in the reserves yourself.
+  const manualRes = {};
+  const parseAmt = t => {
+    const m = t.match(/\$\s*([\d,]+(?:\.\d+)?)/) || t.match(/^\s*([\d,]+(?:\.\d+)?)\s*$/);
+    return m ? parseFloat(m[1].replace(/,/g, '')) : null;
+  };
+  function setRes(name, amtId, choice, amt){
+    if (manualRes[name] || !choice) return;
+    const el = form.querySelector('input[name="' + name + '"][value="' + choice + '"]');
+    if (el) el.checked = true;
+    $(amtId).value = choice === 'Amount' ? amt.toLocaleString('en-US') : '';
+  }
+  function pullReserves(){
+    const oopNA = form.querySelector('[data-na="oop"]').checked, oopTxt = v('oop');
+    if (oopNA) setRes('oopeRes', 'oopeAmt', 'N/A');
+    else if (oopTxt) { const a = parseAmt(oopTxt); setRes('oopeRes', 'oopeAmt', a !== null ? 'Amount' : 'TBD', a); }
+    const loe = r('loe');
+    if (loe === 'No') setRes('lwRes', 'lwAmt', 'N/A');
+    else if (loe === 'Yes') {
+      if (form.querySelector('[data-na="totalLW"]').checked) setRes('lwRes', 'lwAmt', 'N/A');
+      else { const a = parseAmt(v('totalLW')); setRes('lwRes', 'lwAmt', a !== null ? 'Amount' : 'TBD', a); }
+    }
+  }
+  const markManual = t => {
+    if (t.name === 'oopeRes' || t.id === 'oopeAmt') manualRes.oopeRes = true;
+    if (t.name === 'lwRes' || t.id === 'lwAmt') manualRes.lwRes = true;
+  };
+
   function sync(){
+    pullReserves();
     const vm = noContact();
     ['injCard', 'insCard', 'loeCard'].forEach(id => $(id).classList.toggle('hide', vm));
     $('planWrap').classList.toggle('hide', !vm);
@@ -851,6 +910,9 @@ window.copyLines = async function(text, heads){
     $('followOther').classList.toggle('hide', v('followDays') !== 'Other');
     $('oopeAmtWrap').classList.toggle('hide', r('oopeRes') !== 'Amount');
     $('lwAmtWrap').classList.toggle('hide', r('lwRes') !== 'Amount');
+    const nt = r('tier') === 'NT';
+    $('medWrap').classList.toggle('hide', nt); $('medDaysWrap').classList.toggle('hide', nt); $('futWrap').classList.toggle('hide', !nt);
+    $('futOther').classList.toggle('hide', r('futRes') !== 'Other');
     $('loeFields').classList.toggle('hide', r('loe') !== 'Yes');
     $('oemrPanel').classList.toggle('hide', r('oemr') !== 'Yes');
     form.querySelectorAll('[data-na]').forEach(c => { $(c.dataset.na).disabled = c.checked; });
@@ -912,7 +974,7 @@ window.copyLines = async function(text, heads){
     oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL'],neededNew:['Needed from']};
   const BY_NAME = {liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Spoke with','Attempted to contact'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
     airbags:['Airbags'],beltLock:['Seatbelt locked'],emsTx:['Transported'],ownHosp:['Went to hospital'],seatbelt:['Wearing a seatbelt'],ems:['EMS on scene','Transported','Went to hospital'],medi:['Medicare'],
-    loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Gens:','TOTAL'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
+    loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Meds:','Futures:','Gens:','TOTAL'],futRes:['Futures:'],futOther:['Futures:'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
   function keysFor(el){
     if (!el) return [];
     if (el.closest('#neededWrap')) return ['Needed from'];
@@ -940,18 +1002,22 @@ window.copyLines = async function(text, heads){
   form.addEventListener('focusin', track);
   form.addEventListener('click', track);
 
+  document.querySelectorAll('#quickCopy [data-copy]').forEach(b => b.addEventListener('click', async () => {
+    await window.copyLines(b.dataset.copy);
+    const m = $('quickMsg'); m.textContent = 'Copied: "' + b.dataset.copy + '"'; m.style.color = 'var(--gold)';
+    setTimeout(() => { m.textContent = 'Click a button to copy that phrase.'; m.style.color = ''; }, 2500);
+  }));
+
   // ---- Events ----
   form.addEventListener('submit', e => e.preventDefault());
-  form.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') grow(e.target); sync(); });
+  form.addEventListener('input', e => { markManual(e.target); if (e.target.tagName === 'TEXTAREA') grow(e.target); sync(); });
   form.addEventListener('change', e => {
     const t = e.target;
     if (t.name === 'tier') {
       const [m, d, g] = TIERS[t.value];
-      $('medAmt').value = m.toLocaleString('en-US'); $('medDays').value = d; $('gensAmt').value = g.toLocaleString('en-US');
+      $('medAmt').value = m ? m.toLocaleString('en-US') : ''; $('medDays').value = d; $('gensAmt').value = g.toLocaleString('en-US');
     }
-    if (t.name === 'loe' && t.value === 'No' && !r('lwRes')) {
-      form.querySelector('input[name="lwRes"][value="N/A"]').checked = true;
-    }
+    markManual(t);
     if (t.id === 'passengers') renderPax();
     if (t.name === 'spoke' && noContact() && !r('oemr')) form.querySelector('input[name="oemr"][value="No"]').checked = true;
     if (t.id === 'neededNA' && t.checked) { custom = []; renderChips(); }
@@ -996,7 +1062,7 @@ window.copyLines = async function(text, heads){
 
   $('clearBtn').onclick = () => {
     if (!confirm('Clear the whole form?')) return;
-    form.reset(); custom = []; renderChips(); pax = []; $('paxList').innerHTML = '';
+    form.reset(); delete manualRes.oopeRes; delete manualRes.lwRes; custom = []; renderChips(); pax = []; $('paxList').innerHTML = '';
     form.querySelectorAll('textarea').forEach(t => t.style.height = '');
     document.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
     edited = false; $('editedBar').classList.remove('show'); curKeys = [];
