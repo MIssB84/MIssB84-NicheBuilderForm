@@ -19,6 +19,8 @@ header p{margin:10px 0 0;color:var(--muted)}
 .tabs.bottom{padding:0 24px 44px}
 .tab{font:600 14px Georgia,"Times New Roman",serif;padding:9px 18px;border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:999px;cursor:pointer}
 .tab:hover{border-color:var(--gold)}
+.tab.clearAll{margin-left:auto;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--req);border-color:#e8c4cf}
+.tab.clearAll:hover{background:#fbe7ec;border-color:var(--req)}
 .tab.active{background:var(--mauve);color:#fff;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
 .intro{max-width:1400px;margin:14px auto 0;padding:0 24px;color:var(--muted)}
 .wrap{max-width:1400px;margin:0 auto;padding:14px 24px 24px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:22px;align-items:start}
@@ -120,6 +122,7 @@ aside .card{border-top-color:var(--gold)}
   <button type="button" class="tab active" data-tab="review">New File Review</button>
   <button type="button" class="tab" data-tab="email">Contact Email</button>
   <button type="button" class="tab" data-tab="text">Contact Text</button>
+  <button type="button" class="tab clearAll" title="Clears every tab and the scratch pad">Clear all tabs</button>
 </nav>
 
 <section class="tabpanel" id="tab-review">
@@ -639,6 +642,7 @@ aside .card{border-top-color:var(--gold)}
   <button type="button" class="tab active" data-tab="review">New File Review</button>
   <button type="button" class="tab" data-tab="email">Contact Email</button>
   <button type="button" class="tab" data-tab="text">Contact Text</button>
+  <button type="button" class="tab clearAll" title="Clears every tab and the scratch pad">Clear all tabs</button>
 </nav>
 
 <button type="button" id="toTop" title="Back to top" aria-label="Back to top">&#8593;</button>
@@ -1217,6 +1221,18 @@ window.copyLines = async function(text, heads){
 })();
 </script>
 <script>
+// ===== Clear all tabs =====
+(function(){
+  document.querySelectorAll('.tab.clearAll').forEach(b => b.addEventListener('click', () => {
+    if (!confirm('Clear everything on all tabs, including the scratch pad?')) return;
+    const ask = window.confirm; window.confirm = () => true;   // skip each tab's own "are you sure"
+    try { ['clearBtn', 'eClearBtn', 'tClearBtn', 'scratchClear'].forEach(id => { const x = document.getElementById(id); if (x) x.click(); }); }
+    finally { window.confirm = ask; }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+})();
+</script>
+<script>
 // ===== Tabs =====
 (function(){
   function showTab(name, scroll){
@@ -1226,7 +1242,7 @@ window.copyLines = async function(text, heads){
     try { history.replaceState(null, '', '#' + name); } catch (e) {}
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab, !!b.closest('.tabs.bottom'))));
+  document.querySelectorAll('.tab[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab, !!b.closest('.tabs.bottom'))));
   showTab((location.hash || '#review').slice(1), false);
 })();
 
