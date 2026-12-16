@@ -168,9 +168,13 @@ aside .card{border-top-color:var(--gold)}
         <div id="liabAdv" class="hide" style="margin-top:8px">
           <div class="row" style="max-width:420px">
             <div class="money" style="max-width:120px"><input type="text" id="liabPct" inputmode="decimal" placeholder="e.g. 100" style="padding-left:9px;padding-right:24px"><span style="left:auto;right:9px">%</span></div>
-            <div class="opts"><label class="gold"><input type="checkbox" id="liabAlign" checked>I am in alignment</label></div>
+            <div class="opts"><label class="gold"><input type="checkbox" id="liabAlign">I am in alignment</label></div>
           </div>
-          <div class="hint">Type just the number. The note shows the % for you.</div>
+          <div class="hint">Type just the number. The note shows the % for you. Alignment is required.</div>
+        </div>
+        <div class="row hide" id="liabCopyRow" style="margin-top:10px">
+          <button type="button" class="btn ghost" id="liabCopy">Copy liability</button>
+          <span class="rstat" id="liabMsg"></span>
         </div>
       </div>
       <div class="f"><label class="lbl" for="policyState">Policy State</label><select id="policyState" class="states"></select></div>
@@ -748,17 +752,22 @@ window.copyLines = async function(text, heads){
 
   const showOwn = () => r('ems') === 'No' || (r('ems') === 'Yes' && r('emsTx') === 'No');
 
+  function liabLine(){
+    const liab = r('liab');
+    let txt = liab;
+    if (liab === 'Adverse') {
+      const pct = v('liabPct').replace(/%/g, '').trim();
+      txt = (pct ? pct + '% adverse' : 'Adverse') + ' to Insured.' + ($('liabAlign').checked ? ' I am in alignment.' : '');
+    }
+    return line('Liability', txt);
+  }
+
   // ---- Build note ----
   function build(){
     const L = [];
     const liab = r('liab');
     L.push('Bodily Injury Adjuster New File Review');
-    let liabTxt = liab;
-    if (liab === 'Adverse') {
-      const pct = v('liabPct').replace(/%/g, '').trim();
-      liabTxt = (pct ? pct + '% adverse' : 'Adverse') + ' to Insured.' + ($('liabAlign').checked ? ' I am in alignment.' : '');
-    }
-    L.push(line('Liability', liabTxt));
+    L.push(liabLine());
     const ps = v('policyState'), ls = v('lossState');
     L.push(line('Policy State/Loss State', (ps || ls) ? ps + '/' + ls : ''));
     L.push('Needed from Claimant Prior to Call:');
@@ -910,7 +919,7 @@ window.copyLines = async function(text, heads){
     if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
     if (noContact() && (wrap.closest('#injCard, #insCard, #oopCard, #loeCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (wrap.id === 'planWrap') return !noContact() || !!form.querySelector('#planOpts input:checked');
-    if (wrap.id === 'liabWrap') return r('liab') !== 'Adverse' || !!v('liabPct').replace(/%/g, '').trim();
+    if (wrap.id === 'liabWrap') return r('liab') !== 'Adverse' || (!!v('liabPct').replace(/%/g, '').trim() && $('liabAlign').checked);
     if (wrap.id === 'neededWrap') return readNeeded().every(c => (c.na || c.items.length > 0) && (!multi() || !!c.name));
     if (wrap.id === 'medWrap' || wrap.id === 'medDaysWrap') { if (r('tier') === 'NT') return true; }
     if (wrap.id === 'futWrap') return r('tier') !== 'NT' || (r('futRes') === 'Other' ? !!v('futOther') : !!r('futRes'));
@@ -1023,6 +1032,7 @@ window.copyLines = async function(text, heads){
     $('nclAdd').classList.toggle('hide', !m);
     document.querySelectorAll('#nclList .ncl .x').forEach(x => x.classList.toggle('hide', !m || blocks().length < 3));
     $('liabAdv').classList.toggle('hide', r('liab') !== 'Adverse');
+    $('liabCopyRow').classList.toggle('hide', !r('liab'));
     form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
     $('resTotal').textContent = money(reserves().total);
     $('oTotal').textContent = money(oemrTotal());
@@ -1137,6 +1147,18 @@ window.copyLines = async function(text, heads){
     const m = $('quickMsg'); m.textContent = 'Copied: "' + b.dataset.copy + '"'; m.style.color = 'var(--gold)';
     setTimeout(() => { m.textContent = 'Click a button to copy that phrase.'; m.style.color = ''; }, 2500);
   }));
+
+  $('liabCopy').onclick = async () => {
+    const m = $('liabMsg');
+    if (!filled($('liabWrap'))) {
+      $('liabWrap').classList.add('missing');
+      m.textContent = !v('liabPct').replace(/%/g, '').trim() ? 'Enter the percentage first' : 'Check "I am in alignment" first';
+      m.className = 'rstat err'; return;
+    }
+    await window.copyLines(liabLine());
+    m.textContent = 'Copied!'; m.className = 'rstat ok';
+    setTimeout(() => { m.textContent = ''; }, 2500);
+  };
 
   // ---- Events ----
   form.addEventListener('submit', e => e.preventDefault());
