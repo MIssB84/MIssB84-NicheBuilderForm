@@ -213,22 +213,23 @@ aside .card{border-top-color:var(--gold)}
     <h2>Heads-Up Text</h2>
     <div class="hint" style="margin:-6px 0 12px">Introduces you and gives them your phone number. Uses the claim number and date of loss from Claim Info.</div>
     <div class="grid">
-      <div class="f"><label class="lbl" for="htName">Claimant name</label><input type="text" id="htName"></div>
-      <div class="f">
-        <span class="lbl">Type of text</span>
+      <div class="f full">
+        <span class="lbl">Sending a text?</span>
         <div class="opts">
-          <label><input type="radio" name="htMode" value="call" checked>I'll be calling them</label>
-          <label><input type="radio" name="htMode" value="text">Text only — ask for their info</label>
+          <label><input type="radio" name="htMode" value="none" checked>No text</label>
+          <label><input type="radio" name="htMode" value="call">Yes — I'll be calling them</label>
+          <label><input type="radio" name="htMode" value="text">Yes — text only, ask for their info</label>
         </div>
       </div>
-      <div class="f full">
+      <div class="f htBody"><label class="lbl" for="htName">Claimant name</label><input type="text" id="htName"></div>
+      <div class="f full htBody">
         <div class="opts"><label class="gold"><input type="checkbox" id="liabPendMsg">Liability is pending, but I'm still moving forward with their injury info</label></div>
         <div class="hint">Checks itself when Liability is set to Pending.</div>
       </div>
-      <div class="f full" id="htHandyWrap">
+      <div class="f full htBody" id="htHandyWrap">
         <div class="opts"><label><input type="checkbox" id="htHandy" checked>Ask them to have injuries, treatment, health insurance &amp; missed work handy</label></div>
       </div>
-      <div class="f full">
+      <div class="f full htBody">
         <div class="edited" id="htEditedBar"><span>You edited this text by hand.</span><button type="button" id="htResync">Undo edits</button></div>
         <div id="htOut" class="out" contenteditable="true" spellcheck="true" style="max-height:240px;margin-bottom:8px"></div>
         <div class="actions">
@@ -244,7 +245,7 @@ aside .card{border-top-color:var(--gold)}
   <div class="card" id="contactCard">
     <h2>Initial Injury Contact</h2>
     <div class="grid">
-      <div class="f full" data-req id="spokeWrap">
+      <div class="f full" id="spokeWrap">
         <span class="lbl">Contacted</span>
         <div class="opts">
           <label><input type="radio" name="spoke" value="Claimant">Claimant</label>
@@ -273,13 +274,14 @@ aside .card{border-top-color:var(--gold)}
         <div class="opts">
           <label><input type="radio" name="iso" value="Yes">Yes</label>
           <label><input type="radio" name="iso" value="No">No</label>
+          <label><input type="radio" name="iso" value="N/A">N/A</label>
         </div>
       </div>
-      <div class="f full" data-req><div class="lh"><label class="lbl" for="injuryDetails">Injury Details</label><label class="na"><input type="checkbox" data-na="injuryDetails">N/A</label></div><textarea id="injuryDetails" class="big"></textarea></div>
+      <div class="f full"><div class="lh"><label class="lbl" for="injuryDetails">Injury Details</label><label class="na"><input type="checkbox" data-na="injuryDetails">N/A</label></div><textarea id="injuryDetails" class="big"></textarea></div>
       <div class="f"><label class="lbl" for="passengers">Passengers</label><select id="passengers"></select></div>
       <div class="f full hide" id="paxWrap"><div id="paxList"></div></div>
-      <div class="f"><label class="lbl" for="feeling">How are you feeling today?</label><input type="text" id="feeling"></div>
-      <div class="f"><label class="lbl" for="pain">Pain rating (1-10)</label><input type="text" id="pain" placeholder="e.g. 7 or 3-7 (adds /10 for you)"></div>
+      <div class="f"><div class="lh"><label class="lbl" for="feeling">How are you feeling today?</label><label class="na"><input type="checkbox" data-na="feeling">N/A</label></div><input type="text" id="feeling"></div>
+      <div class="f"><div class="lh"><label class="lbl" for="pain">Pain rating (1-10)</label><label class="na"><input type="checkbox" data-na="pain">N/A</label></div><input type="text" id="pain" placeholder="e.g. 7 or 3-7 (adds /10 for you)"></div>
 
       <div class="f full">
         <span class="lbl">Impact Rating, per Claimant</span>
@@ -288,6 +290,7 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="impactClmnt" value="Moderate">Moderate</label>
           <label><input type="radio" name="impactClmnt" value="Major">Major</label>
           <label><input type="radio" name="impactClmnt" value="Other">Other</label>
+          <label><input type="radio" name="impactClmnt" value="N/A">N/A</label>
         </div>
         <textarea id="impactClmntOther" class="hide" placeholder="Type the claimant's description" style="margin-top:6px"></textarea>
         <span class="sub">Airbags deployed</span>
@@ -295,12 +298,14 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="airbags" value="Yes">Yes</label>
           <label><input type="radio" name="airbags" value="No">No</label>
           <label><input type="radio" name="airbags" value="Unknown">Unknown</label>
+          <label><input type="radio" name="airbags" value="N/A">N/A</label>
         </div>
         <span class="sub">Seatbelt locked</span>
         <div class="opts">
           <label><input type="radio" name="beltLock" value="Yes">Yes</label>
           <label><input type="radio" name="beltLock" value="No">No</label>
           <label><input type="radio" name="beltLock" value="Unknown">Unknown</label>
+          <label><input type="radio" name="beltLock" value="N/A">N/A</label>
         </div>
         <span class="sub">Impact notes (optional)</span>
         <textarea id="impactNotes"></textarea>
@@ -985,7 +990,7 @@ window.copyLines = async function(text, heads){
   document.querySelectorAll('select.scale').forEach(s => {
     s.innerHTML = '<option value=""></option>' + Array.from({length:10}, (_, i) => '<option>' + (i + 1) + '</option>').join('');
   });
-  $('passengers').innerHTML = '<option value=""></option><option>None</option>' + Array.from({length:10}, (_, i) => '<option>' + (i + 1) + '</option>').join('');
+  $('passengers').innerHTML = '<option value=""></option><option>None</option><option>N/A</option>' + Array.from({length:10}, (_, i) => '<option>' + (i + 1) + '</option>').join('');
 
   $('followDays').innerHTML = '<option value=""></option><option value="N/A">N/A — no follow up needed</option>' +
     Array.from({length:30}, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + (i ? ' days' : ' day') + '</option>').join('') +
@@ -1072,7 +1077,7 @@ window.copyLines = async function(text, heads){
     const to = textOnly();
     const vm = noContact() || to;
     L.push('-----', 'Initial Injury Contact');
-    if ($('htSent').checked) L.push(r('htMode') === 'text' ? 'Contacted Claimant requesting Injury Information.' : 'Heads-up text sent to claimant prior to call.');
+    if ($('htSent').checked && r('htMode') !== 'none') L.push(r('htMode') === 'text' ? 'Contacted Claimant requesting Injury Information.' : 'Heads-up text sent to claimant prior to call.');
     if (to) {
       // text only: the intro text line above is the whole contact section
     } else if (noContact()) {
@@ -1083,21 +1088,23 @@ window.copyLines = async function(text, heads){
       const who = sp === 'Claimant' ? (v('ctName') || v('htName') || 'Claimant')
         : sp === 'Other' ? (v('spokeOther') ? v('spokeOther') + ' (on behalf of claimant)' : '')
         : sp === 'Custom' ? v('spokeCustom') : '';
-      L.push(line('Contacted', who && r('ctHow') && sp !== 'Custom' ? who + ' via ' + r('ctHow') : who));
-      L.push(line('5 Key ISO Points Updated', r('iso')));
-      L.push(line('Injury Details', naVal('injuryDetails')));
-      L.push(line('How are you feeling today?', v('feeling')));
-      L.push(line('Passengers', v('passengers')));
+      // Anything left blank in this section stays off the note
+      const opt = (label, val) => { if (val) L.push(label + ': ' + val); };
+      opt('Contacted', who && r('ctHow') && sp !== 'Custom' ? who + ' via ' + r('ctHow') : who);
+      opt('5 Key ISO Points Updated', r('iso'));
+      opt('Injury Details', naVal('injuryDetails'));
+      opt('How are you feeling today?', naVal('feeling'));
+      opt('Passengers', v('passengers'));
       readPax().forEach((p, i) => { if (p.name || p.info) L.push('* Passenger ' + (i + 1) + ': ' + withNote(p.name, p.info)); });
       const ic = r('impactClmnt');
-      L.push(line('Impact Rating, per Claimant', ic === 'Other' ? v('impactClmntOther') : ic));
-      L.push(line('Airbags deployed', r('airbags')));
-      L.push(line('Seatbelt locked', r('beltLock')));
+      opt('Impact Rating, per Claimant', ic === 'Other' ? v('impactClmntOther') : ic);
+      opt('Airbags deployed', r('airbags'));
+      opt('Seatbelt locked', r('beltLock'));
       if (v('impactNotes')) L.push('Impact notes: ' + v('impactNotes'));
       const sb = r('seatbelt');
-      L.push(line('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb));
-      const pn = v('pain').replace(/\s*\/\s*10\s*$/, '');
-      L.push(line('Pain rating (1-10)', pn ? pn + '/10' : ''));
+      opt('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb);
+      const pn = naVal('pain') === 'N/A' ? 'N/A' : v('pain').replace(/\s*\/\s*10\s*$/, '');
+      opt('Pain rating (1-10)', pn && pn !== 'N/A' ? pn + '/10' : pn);
     }
 
     // No contact: injury, insurance and loss of earnings sections are left off the note
@@ -1319,7 +1326,13 @@ window.copyLines = async function(text, heads){
       ($('htHandy').checked ? ' When we talk, it will help to have the following handy: details about any injuries, any medical treatment you have had (if any), your health insurance information, and any time you have missed from work.' : '') +
       '\n\n' + window.pdLine() + ' Thank you.';
   }
-  function renderHT(){ $('htHandyWrap').classList.toggle('hide', r('htMode') === 'text'); if (!htEdited) htOut.textContent = buildHT(); }
+  function renderHT(){
+    const none = r('htMode') === 'none';
+    document.querySelectorAll('#htCard .htBody').forEach(el => el.classList.toggle('hide', none));
+    if (none) $('htSent').checked = false;
+    $('htHandyWrap').classList.toggle('hide', none || r('htMode') === 'text');
+    if (!htEdited) htOut.textContent = buildHT();
+  }
   htOut.addEventListener('input', () => { htEdited = true; $('htEditedBar').classList.add('show'); });
   $('htResync').onclick = () => { htEdited = false; $('htEditedBar').classList.remove('show'); renderHT(); };
   $('htCopy').onclick = async () => {
