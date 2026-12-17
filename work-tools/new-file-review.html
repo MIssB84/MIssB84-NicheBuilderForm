@@ -783,6 +783,7 @@ aside .card{border-top-color:var(--gold)}
         <label class="lbl" for="oNfu">Next Follow Up</label>
         <select id="oNfu">
           <option value=""></option>
+          <option>Follow up with claimant re: offer acceptance.</option>
           <option>Continue to follow up with claimant to obtain payment info.</option>
           <option>Continue to follow up with claimant re: treatment.</option>
           <option>No further follow up needed, payment issued to claimant.</option>
@@ -790,25 +791,44 @@ aside .card{border-top-color:var(--gold)}
         </select>
         <input type="text" id="oNfuOther" class="hide" placeholder="Type your own follow up" style="margin-top:6px">
       </div>
-      <div class="f" data-req id="oLoeWrap">
+      <div class="f full" data-req id="oLoeWrap">
         <span class="lbl">LOE</span>
         <div class="opts">
           <label><input type="radio" name="oLoe" value="TBD">TBD</label>
           <label><input type="radio" name="oLoe" value="N/A">N/A</label>
           <label><input type="radio" name="oLoe" value="Amount">Amount</label>
         </div>
-        <div class="money hide" id="oLoeAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="oLoeAmt" inputmode="decimal"></div>
+        <div class="hide" id="oLoeAmtWrap" style="margin-top:8px">
+          <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div><label class="sub" for="oLoeDays" style="margin-top:0">Days missed</label><input type="number" id="oLoeDays" min="0" step="0.5" inputmode="decimal"></div>
+            <div><label class="sub" for="oLoeHrs" style="margin-top:0">Hours per day</label><input type="number" id="oLoeHrs" min="0" step="0.5" inputmode="decimal"></div>
+            <div><label class="sub" for="oLoeRate" style="margin-top:0">Hourly rate</label><div class="money"><span>$</span><input type="text" id="oLoeRate" inputmode="decimal"></div></div>
+          </div>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap">
+            <span class="sub" style="margin:0">Total</span>
+            <div class="money" style="max-width:160px"><span>$</span><input type="text" id="oLoeAmt" inputmode="decimal"></div>
+            <span class="hint" style="margin:0">Works itself out from the three boxes. You can type over it.</span>
+          </div>
+        </div>
       </div>
-      <div class="f" data-req id="oOopeWrap">
+      <div class="f full" data-req id="oOopeWrap">
         <span class="lbl">OOPE</span>
         <div class="opts">
           <label><input type="radio" name="oOope" value="TBD">TBD</label>
           <label><input type="radio" name="oOope" value="N/A">N/A</label>
           <label><input type="radio" name="oOope" value="Amount">Amount</label>
         </div>
-        <div class="money hide" id="oOopeAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="oOopeAmt" inputmode="decimal"></div>
+        <div class="hide" id="oOopeAmtWrap" style="margin-top:8px">
+          <div id="oOopeList"></div>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap">
+            <button type="button" class="btn ghost" id="oOopeAdd">+ Add another expense</button>
+            <button type="button" class="btn ghost" id="oOopePull">Use expenses from New File Review</button>
+            <span class="sub" style="margin:0 0 0 auto">Total: <b id="oOopeTotal">$0</b></span>
+          </div>
+          <input type="hidden" id="oOopeAmt">
+        </div>
       </div>
-      <div class="f full hint">An LOE or OOPE amount is also added to Text 3 as a payment you can issue today.</div>
+      <div class="f full hint">An LOE or OOPE amount is also added to Text 3 as a payment you can issue today, with its breakdown.</div>
       <div class="f full">
         <span class="lbl">Zelle info</span>
         <div class="opts">
@@ -1671,6 +1691,52 @@ window.copyLines = async function(text, heads){
   const nfu = () => v('oNfu') === 'Other' ? v('oNfuOther') : v('oNfu');
   const resVal = (name, amtId) => { const c = r(name); return c === 'Amount' ? (v(amtId) ? money(num(amtId)) : '') : c; };
 
+  // ---- Loss of earnings breakdown ----
+  let loeManual = false;
+  const fmtN = n => (Math.round(n * 100) / 100).toString();
+  function loeCalc(){
+    const d = parseFloat(v('oLoeDays')), h = parseFloat(v('oLoeHrs')), rate = num('oLoeRate');
+    if (!loeManual && d && h && rate) $('oLoeAmt').value = (d * h * rate).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+  function loeDesc(){
+    const d = parseFloat(v('oLoeDays')), h = parseFloat(v('oLoeHrs')), rate = num('oLoeRate');
+    const parts = [];
+    if (d) parts.push(fmtN(d) + (d === 1 ? ' day' : ' days') + ' of work');
+    if (h) parts.push(fmtN(h) + ' hours' + (d && d !== 1 ? '/day' : ''));
+    if (rate) parts.push(money(rate) + '/hour');
+    return parts.join(', ');
+  }
+  // ---- Out of pocket expense rows ----
+  function addORow(what, amtTxt){
+    const row = document.createElement('div'); row.className = 'oopRow oRow';
+    row.innerHTML = '<input type="text" class="oWhat" placeholder="What was it? (copay, prescription, tow...)">' +
+      '<div class="money"><span>$</span><input type="text" class="oAmt" inputmode="decimal" placeholder="Amount"></div>' +
+      '<button type="button" class="x" title="Remove">×</button>';
+    row.querySelector('.oWhat').value = what || ''; row.querySelector('.oAmt').value = amtTxt || '';
+    row.querySelector('.x').onclick = () => { row.remove(); if (!document.querySelector('#oOopeList .oRow')) addORow(); render(); };
+    $('oOopeList').appendChild(row); return row;
+  }
+  function readORows(){
+    return [...document.querySelectorAll('#oOopeList .oRow')].map(rw => {
+      const amtTxt = rw.querySelector('.oAmt').value.trim();
+      return { what: rw.querySelector('.oWhat').value.trim(), amtTxt, amt: parseFloat(amtTxt.replace(/[^0-9.]/g, '')) || 0 };
+    }).filter(o => o.what || o.amtTxt);
+  }
+  function syncOope(){
+    const tot = readORows().reduce((t, o) => t + o.amt, 0);
+    $('oOopeAmt').value = tot ? String(tot) : '';
+    $('oOopeTotal').textContent = money(tot);
+  }
+  const oopeDesc = () => readORows().map(o => o.what && o.amtTxt ? o.what + ': ' + money(o.amt) : (o.what || money(o.amt))).join(', ');
+  $('oOopeAdd').onclick = () => { addORow().querySelector('.oWhat').focus(); render(); };
+  $('oOopePull').onclick = () => {
+    const src = [...document.querySelectorAll('#oopList .oopRow')].map(rw => [rw.querySelector('.oopWhat').value.trim(), rw.querySelector('.oopAmt').value.trim()]).filter(([a, b]) => a || b);
+    if (!src.length) { status('No expenses entered on New File Review yet', 'err'); return; }
+    $('oOopeList').innerHTML = ''; src.forEach(([a, b]) => addORow(a, b)); render();
+    status('Pulled ' + src.length + ' expense' + (src.length > 1 ? 's' : '') + ' from New File Review', 'ok');
+  };
+  const withDesc = (amtTxt, desc) => desc ? amtTxt + ' (' + desc + ')' : amtTxt;
+
   // ---- The three texts (segments so amounts can be bold) ----
   function texts(){
     const name = v('oName') || '[Claimant name]', meds = amt('oMeds'), days = (v('oDays') || '[days]') + ' days';
@@ -1694,8 +1760,8 @@ window.copyLines = async function(text, heads){
       [S('On Top of That, We Can Issue Direct Payments as Soon as Today:')],
       [S(amt('oGensPd'), 1), S(' for your pain and discomfort.')]
     ];
-    if (r('oOope') === 'Amount' && v('oOopeAmt')) t3.push([S(money(num('oOopeAmt')), 1), S(' for Out of Pocket Expenses.')]);
-    if (r('oLoe') === 'Amount' && v('oLoeAmt')) t3.push([S(money(num('oLoeAmt')), 1), S(' for Loss of Earnings.')]);
+    if (r('oOope') === 'Amount' && v('oOopeAmt')) t3.push([S(money(num('oOopeAmt')), 1), S(' for Out of Pocket Expenses' + (oopeDesc() ? ' (' + oopeDesc() + ')' : '') + '.')]);
+    if (r('oLoe') === 'Amount' && v('oLoeAmt')) t3.push([S(money(num('oLoeAmt')), 1), S(' for Loss of Earnings' + (loeDesc() ? ' (' + loeDesc() + ')' : '') + '.')]);
     // Total paid today = gens + any OOPE / LOE amounts
     const today$ = num('oGensPd') + (r('oOope') === 'Amount' ? num('oOopeAmt') : 0) + (r('oLoe') === 'Amount' ? num('oLoeAmt') : 0);
     const pay = v('oGensPd') ? money(today$) : '$[amount]';
@@ -1744,8 +1810,8 @@ window.copyLines = async function(text, heads){
       tier ? 'Tier ' + tier : 'Tier',
       'Medicals: ' + (v('oMeds') ? 'Up to ' + money(num('oMeds')) : ''),
       'Gens: ' + (v('oGensPd') ? money(num('oGensPd')) : ''),
-      'Loss of Earnings: ' + resVal('oLoe', 'oLoeAmt'),
-      'Out of Pocket Expenses: ' + resVal('oOope', 'oOopeAmt'),
+      'Loss of Earnings: ' + (r('oLoe') === 'Amount' && v('oLoeAmt') ? withDesc(money(num('oLoeAmt')), loeDesc()) : resVal('oLoe', 'oLoeAmt')),
+      'Out of Pocket Expenses: ' + (r('oOope') === 'Amount' && v('oOopeAmt') ? withDesc(money(num('oOopeAmt')), oopeDesc()) : resVal('oOope', 'oOopeAmt')),
       'ERD: ' + erd(),
       'Claimant Acceptance: ' + r('oAcc'),
       'Next Follow Up: ' + nfu()
@@ -1754,11 +1820,13 @@ window.copyLines = async function(text, heads){
 
   // ---- Render ----
   function render(){
+    loeCalc(); syncOope();
     const ok = unlocked();
     [$('oBody'), $('oOutputs')].forEach(el => { el.classList.toggle('locked', !ok); el.inert = !ok; });
     $('oLockNote').classList.toggle('hide', ok);
     $('oLoeAmtWrap').classList.toggle('hide', r('oLoe') !== 'Amount');
     $('oOopeAmtWrap').classList.toggle('hide', r('oOope') !== 'Amount');
+    if (r('oOope') === 'Amount' && !document.querySelector('#oOopeList .oRow')) addORow();
     $('oNfuOther').classList.toggle('hide', v('oNfu') !== 'Other');
     const meth = r('oMethod');
     $('oTextsBox').classList.toggle('hide', meth !== 'Text');
@@ -1769,6 +1837,7 @@ window.copyLines = async function(text, heads){
     show($('oT1'), t1); show($('oT2'), t2); show($('oT3'), t3);
     show($('oMer'), meritLines().map(t => t ? [S(t, t === "Claimant's Merits" || t === 'Our Merits')] : []));
     show($('oNeg'), negLines().map(t => [S(t, t.startsWith('Next Follow Up'))]));
+    highlightO();
     form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
   }
 
@@ -1823,16 +1892,73 @@ window.copyLines = async function(text, heads){
   };
 
   form.addEventListener('submit', e => e.preventDefault());
-  form.addEventListener('input', e => { if (e.target.id === 'oDays') daysToErd(); render(); });
+  // ---- Follow-along highlight (gold) on the side ----
+  // panel id -> line matchers ("~" = contains, otherwise starts with)
+  const OKEYS = {
+    oName: { oT1: ['Hi '] },
+    oTier: { oT2: ['Medical Expenses', '~set aside up to'], oNeg: ['Tier', 'Medicals:'] },
+    oMeds: { oT2: ['Medical Expenses', '~set aside up to'], oNeg: ['Medicals:'] },
+    oDays: { oT2: ['~received within'], oNeg: ['ERD:'] },
+    oErd: { oT2: ['~received within'], oNeg: ['ERD:'] },
+    oGensPd: { oT3: ['~pain and discomfort', '~payment'], oNeg: ['Gens:'] },
+    oLoe: { oT3: ['~Loss of Earnings', '~payment'], oNeg: ['Loss of Earnings:'] },
+    oLoeAmt: { oT3: ['~Loss of Earnings', '~payment'], oNeg: ['Loss of Earnings:'] },
+    oOope: { oT3: ['~Out of Pocket', '~payment'], oNeg: ['Out of Pocket'] },
+    oOopeAmt: { oT3: ['~Out of Pocket', '~payment'], oNeg: ['Out of Pocket'] },
+    oLoeDays: { oT3: ['~Loss of Earnings', '~payment'], oNeg: ['Loss of Earnings:'] },
+    oLoeHrs: { oT3: ['~Loss of Earnings', '~payment'], oNeg: ['Loss of Earnings:'] },
+    oLoeRate: { oT3: ['~Loss of Earnings', '~payment'], oNeg: ['Loss of Earnings:'] },
+    oZelle: { oT3: ['~Zelle'] },
+    oAcc: { oNeg: ['Claimant Acceptance'] },
+    oNfu: { oNeg: ['Next Follow Up'] }, oNfuOther: { oNeg: ['Next Follow Up'] },
+    oCm: { oMer: ["Claimant's Merits"] }, oOm: { oMer: ['Our Merits'] }
+  };
+  let oCur = null;
+  function highlightO(){
+    let first = null;
+    ['oT1', 'oT2', 'oT3', 'oMer', 'oNeg'].forEach(pid => {
+      const keys = (oCur && oCur[pid]) || [];
+      let follow = false;
+      [...$(pid).children].forEach(d => {
+        const t = d.textContent;
+        let on = keys.some(k => k[0] === '~' ? t.includes(k.slice(1)) : t.startsWith(k));
+        if (!on && follow && t.startsWith('* ')) on = true;     // merit bullets under their heading
+        follow = on && pid === 'oMer';
+        d.classList.toggle('hl', on);
+        if (on && !first) first = d;
+      });
+    });
+    const aside = $('oOutputs').closest('aside');
+    if (first && aside) {
+      const a = aside.getBoundingClientRect(), f = first.getBoundingClientRect();
+      if (f.top < a.top || f.bottom > a.bottom) aside.scrollTop += f.top - a.top - aside.clientHeight / 3;
+    }
+  }
+  function trackO(e){
+    const el = e.target.closest('input, select, textarea') || (e.target.closest('label') && e.target.closest('label').querySelector('input'));
+    if (!el) return;
+    const key = el.name || el.id;
+    const k = el.closest('#oOopeAmtWrap') ? OKEYS.oOopeAmt : (OKEYS[key] || OKEYS[(el.id || '').replace(/(New|Add)$/, '')]);
+    if (k) { oCur = k; highlightO(); }
+  }
+  form.addEventListener('focusin', trackO);
+  form.addEventListener('click', trackO);
+
+  form.addEventListener('input', e => {
+    if (e.target.id === 'oDays') daysToErd();
+    if (e.target.id === 'oLoeAmt') loeManual = !!e.target.value.trim();
+    render();
+  });
   form.addEventListener('change', e => {
     if (e.target.name === 'oTier') { $('oMeds').value = TIERS[e.target.value].toLocaleString('en-US'); if (!v('oDays')) { $('oDays').value = 60; daysToErd(); } }
     if (e.target.id === 'oDays') daysToErd();
     if (e.target.id === 'oErd') erdToDays();
+    if (e.target.name === 'oAcc' && e.target.value === 'Offer pending' && !v('oNfu')) $('oNfu').value = 'Follow up with claimant re: offer acceptance.';
     render();
   });
   $('oClearBtn').onclick = () => {
     if (!confirm('Clear the Offer tab?')) return;
-    form.reset(); merits.oCm = []; merits.oOm = []; renderMerits('oCm'); renderMerits('oOm');
+    form.reset(); loeManual = false; $('oOopeList').innerHTML = ''; merits.oCm = []; merits.oOm = []; renderMerits('oCm'); renderMerits('oOm');
     form.querySelectorAll('.missing').forEach(w => w.classList.remove('missing'));
     status(''); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
