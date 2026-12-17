@@ -771,6 +771,14 @@ aside .card{border-top-color:var(--gold)}
       <div class="f" data-req><label class="lbl" for="oDays">Days allowed for treatment</label><input type="number" id="oDays" min="1" step="1" inputmode="numeric"></div>
       <div class="f" data-req><label class="lbl" for="oGensPd">Paid today for pain &amp; discomfort (gens)</label><div class="money"><span>$</span><input type="text" id="oGensPd" inputmode="decimal"></div></div>
       <div class="f"><label class="lbl" for="oErd">ERD</label><input type="date" id="oErd"><div class="hint">Fills in from the days. Change the date and the days update to match.</div></div>
+      <div class="f full" data-req id="oAccWrap">
+        <span class="lbl">Claimant Acceptance</span>
+        <div class="opts">
+          <label><input type="radio" name="oAcc" value="Accepted">Accepted</label>
+          <label><input type="radio" name="oAcc" value="Offer rejected">Offer rejected</label>
+          <label><input type="radio" name="oAcc" value="Offer pending">Offer pending</label>
+        </div>
+      </div>
       <div class="f full" data-req id="oNfuWrap">
         <label class="lbl" for="oNfu">Next Follow Up</label>
         <select id="oNfu">
@@ -1739,6 +1747,7 @@ window.copyLines = async function(text, heads){
       'Loss of Earnings: ' + resVal('oLoe', 'oLoeAmt'),
       'Out of Pocket Expenses: ' + resVal('oOope', 'oOopeAmt'),
       'ERD: ' + erd(),
+      'Claimant Acceptance: ' + r('oAcc'),
       'Next Follow Up: ' + nfu()
     ].map(l => l.replace(/: $/, ':'));
   }
@@ -1802,6 +1811,7 @@ window.copyLines = async function(text, heads){
   };
   $('oCopyNeg').onclick = async () => {
     if (!r('oTier')) { const w = form.querySelector('input[name="oTier"]').closest('[data-req]'); w.classList.add('missing'); status('Pick a tier first', 'err'); return; }
+    if (!r('oAcc')) { $('oAccWrap').classList.add('missing'); status('Pick claimant acceptance first', 'err'); return; }
     if (!need(['oMeds', 'oDays', 'oGensPd', 'oLoeAmt', 'oOopeAmt', 'oNfu'])) return;
     const nl = negLines();
     await window.copyRich(nl.join('\n'), nl.map(t => t.startsWith('Next Follow Up') ? '<b>' + esc(t) + '</b>' : esc(t)).join('<br>'));
