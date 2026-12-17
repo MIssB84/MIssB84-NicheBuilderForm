@@ -262,6 +262,7 @@ aside .card{border-top-color:var(--gold)}
             <label><input type="radio" name="ctHow" value="phone">Phone</label>
             <label><input type="radio" name="ctHow" value="text">Text</label>
             <label><input type="radio" name="ctHow" value="email">Email</label>
+            <label><input type="radio" name="ctHow" value="">Leave it out</label>
           </div>
         </div>
         <textarea id="spokeCustom" class="hide" placeholder="Type your own" style="margin-top:6px"></textarea>
@@ -1393,7 +1394,7 @@ window.copyLines = async function(text, heads){
   }
 
   // ---- Needed from Claimant: one checklist per claimant ----
-  const NEED_ITEMS = [['DOB', 'DOB'], ['SSN', 'SSN'], ['Address', 'Address'], ['Gender', 'Gender'], ['Email', 'Email'],
+  const NEED_ITEMS = [['DOB', 'DOB'], ['SSN', 'SSN'], ['Address', 'Address'], ['Phone', 'Phone'], ['Gender', 'Gender'], ['Email', 'Email'],
     ['Injuries and treatment', 'Injuries &amp; treatment'], ['Confirm any out of pocket expenses', 'Confirm any OOPE'],
     ['Confirm any loss of earnings', 'Confirm any loss of earnings']];
   const multi = () => r('multiClmnt') === 'Yes';
@@ -2203,14 +2204,14 @@ cra + ' and I handle different portions of the claim and will work together to a
   // ---- Personal info: custom items ----
   let piCustom = [], piFromReview = [], piDropped = new Set();
   // Pull from New File Review > Needed from Claimant
-  const E_MAP = { DOB: 'Date of birth', SSN: 'Last 5 of your SSN', Address: 'Current address', Gender: 'Gender' };
+  const E_MAP = { DOB: 'Date of birth', SSN: 'Last 5 of your SSN', Address: 'Current address', Gender: 'Gender', Phone: 'Best phone number to reach you' };
   const E_SKIP = ['Email', 'Injuries and treatment', 'Confirm any out of pocket expenses', 'Confirm any loss of earnings']; // already covered by the email's own questions
   function pullNeeded(){
     const items = window.neededFor('eWho', 'eWhoWrap');
     const want = new Set(items.filter(x => E_MAP[x]).map(x => E_MAP[x]));
     form.querySelectorAll('#ePiStd input').forEach(cb => {
       if (cb.dataset.manual || !Object.values(E_MAP).includes(cb.value)) return;
-      cb.checked = want.has(cb.value);
+      cb.checked = want.has(cb.value) || (cb.id === 'ePiPhone' && r('eContact') === 'nophone');
     });
     piFromReview = items.filter(x => !E_MAP[x] && !E_SKIP.includes(x) && !piDropped.has(x));
     renderPi();
@@ -2392,7 +2393,7 @@ cra + ' and I handle different portions of the claim and will work together to a
           (OPEN[c] ? ' ' + OPEN[c] : '')) +
       EMAIL_LINE[em];
     // Needed from Claimant items (only when there's no email covering them)
-    const T_MAP = { DOB: 'your date of birth', SSN: 'the last 5 of your SSN', Address: 'your current address', Gender: 'your gender',
+    const T_MAP = { DOB: 'your date of birth', SSN: 'the last 5 of your SSN', Address: 'your current address', Phone: 'the best phone number to reach you', Gender: 'your gender',
       Email: 'your email address', 'Injuries and treatment': 'a description of your injuries and any treatment so far',
       'Confirm any out of pocket expenses': 'any out-of-pocket expenses related to the accident',
       'Confirm any loss of earnings': 'whether you missed any work because of the accident' };
