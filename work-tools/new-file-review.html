@@ -217,15 +217,10 @@ aside .card{border-top-color:var(--gold)}
         <span class="lbl">Sending a text?</span>
         <div class="opts">
           <label><input type="radio" name="htMode" value="none" checked>No text</label>
-          <label><input type="radio" name="htMode" value="call">Yes — I'll be calling them</label>
-          <label><input type="radio" name="htMode" value="text">Yes — text only, ask for their info</label>
+          <label><input type="radio" name="htMode" value="call">Yes</label>
         </div>
       </div>
       <div class="f htBody"><label class="lbl" for="htName">Claimant name</label><input type="text" id="htName"></div>
-      <div class="f full htBody">
-        <div class="opts"><label class="gold"><input type="checkbox" id="liabPendMsg">Liability is pending, but I'm still moving forward with their injury info</label></div>
-        <div class="hint">Checks itself when Liability is set to Pending.</div>
-      </div>
       <div class="f full htBody" id="htHandyWrap">
         <div class="opts"><label><input type="checkbox" id="htHandy" checked>Ask them to have injuries, treatment, health insurance &amp; missed work handy</label></div>
       </div>
@@ -253,6 +248,7 @@ aside .card{border-top-color:var(--gold)}
           <label class="gold"><input type="radio" name="spoke" value="Voicemail">No contact — left voicemail</label>
           <label class="gold"><input type="radio" name="spoke" value="NoVM">No contact — unable to leave voicemail</label>
           <label class="gold"><input type="radio" name="spoke" value="NoInfo">No contact information for claimant</label>
+          <label><input type="radio" name="spoke" value="TextOnly">Texted — requested injury info</label>
           <label><input type="radio" name="spoke" value="Custom">Other</label>
         </div>
         <input type="text" id="ctName" class="hide" placeholder="Claimant name (optional, fills in from the heads-up text)" style="margin-top:6px">
@@ -289,10 +285,20 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="impactClmnt" value="Minor">Minor</label>
           <label><input type="radio" name="impactClmnt" value="Moderate">Moderate</label>
           <label><input type="radio" name="impactClmnt" value="Major">Major</label>
+          <label><input type="radio" name="impactClmnt" value="Unknown">Unknown</label>
           <label><input type="radio" name="impactClmnt" value="Other">Other</label>
           <label><input type="radio" name="impactClmnt" value="N/A">N/A</label>
         </div>
         <textarea id="impactClmntOther" class="hide" placeholder="Type the claimant's description" style="margin-top:6px"></textarea>
+        <span class="sub">Wearing a seatbelt</span>
+        <div class="opts">
+          <label><input type="radio" name="seatbelt" value="Yes">Yes</label>
+          <label><input type="radio" name="seatbelt" value="No">No</label>
+          <label><input type="radio" name="seatbelt" value="Unknown">Unknown</label>
+          <label><input type="radio" name="seatbelt" value="N/A">N/A</label>
+          <label><input type="radio" name="seatbelt" value="Other">Other</label>
+        </div>
+        <textarea id="seatbeltOther" class="hide" placeholder="Type your own answer" style="margin-top:6px"></textarea>
         <span class="sub">Airbags deployed</span>
         <div class="opts">
           <label><input type="radio" name="airbags" value="Yes">Yes</label>
@@ -311,16 +317,6 @@ aside .card{border-top-color:var(--gold)}
         <textarea id="impactNotes"></textarea>
       </div>
 
-      <div class="f full">
-        <span class="lbl">Wearing a seatbelt</span>
-        <div class="opts">
-          <label><input type="radio" name="seatbelt" value="Yes">Yes</label>
-          <label><input type="radio" name="seatbelt" value="No">No</label>
-          <label><input type="radio" name="seatbelt" value="N/A">N/A</label>
-          <label><input type="radio" name="seatbelt" value="Other">Other</label>
-        </div>
-        <textarea id="seatbeltOther" class="hide" placeholder="Type your own answer" style="margin-top:6px"></textarea>
-      </div>
     </div>
   </div>
 
@@ -373,7 +369,7 @@ aside .card{border-top-color:var(--gold)}
           <label><input type="radio" name="medi" value="N/A">N/A</label>
         </div>
       </div>
-      <div class="f" data-req><div class="lh"><label class="lbl" for="healthIns">Health Insurance / Med Pay / PIP</label><label class="na"><input type="checkbox" data-na="healthIns">N/A</label></div><textarea id="healthIns"></textarea></div>
+      <div class="f" data-req><div class="lh"><label class="lbl" for="healthIns">Health Insurance / Med Pay / PIP</label><span><label class="na"><input type="checkbox" data-unk="healthIns">Unknown</label> <label class="na"><input type="checkbox" data-na="healthIns">N/A</label></span></div><textarea id="healthIns"></textarea></div>
       <div class="f" data-req>
         <label class="lbl" for="prop213">Prop 213</label>
         <select id="prop213">
@@ -397,6 +393,7 @@ aside .card{border-top-color:var(--gold)}
         <div class="opts">
           <label><input type="radio" name="oopYN" value="Yes">Yes</label>
           <label><input type="radio" name="oopYN" value="No">No</label>
+          <label><input type="radio" name="oopYN" value="Unknown">Unknown</label>
         </div>
       </div>
     </div>
@@ -416,6 +413,7 @@ aside .card{border-top-color:var(--gold)}
         <div class="opts">
           <label><input type="radio" name="loe" value="Yes">Yes</label>
           <label><input type="radio" name="loe" value="No">No</label>
+          <label><input type="radio" name="loe" value="Unknown">Unknown</label>
         </div>
       </div>
     </div>
@@ -682,25 +680,14 @@ aside .card{border-top-color:var(--gold)}
     <h2>Call &amp; Email</h2>
     <div class="grid">
       <div class="f full" data-req>
-        <span class="lbl">How did the call go?</span>
+        <span class="lbl">Call or intro?</span>
         <div class="opts">
+          <label class="gold"><input type="radio" name="tContact" value="intro">Intro only — haven't called</label>
           <label><input type="radio" name="tContact" value="spoke">Spoke with claimant</label>
           <label><input type="radio" name="tContact" value="lvm">Called — left voicemail</label>
           <label><input type="radio" name="tContact" value="novm">Called — couldn't leave voicemail</label>
           <label class="gold"><input type="radio" name="tContact" value="nocall">No call — no phone number on file</label>
         </div>
-      </div>
-      <div class="f full">
-        <span class="lbl">What's this text for?</span>
-        <div class="opts">
-          <label><input type="radio" name="tPurpose" value="ask" checked>Asking for info</label>
-          <label class="gold"><input type="radio" name="tPurpose" value="info">Info only — got what I needed</label>
-        </div>
-        <div class="hint">"Info only" sends your name, the claim info and the PD adjuster's contact, with nothing for them to send back.</div>
-      </div>
-      <div class="f full" id="tQsWrap">
-        <div class="opts"><label class="gold"><input type="checkbox" id="tQs">Include injury &amp; work questions</label></div>
-        <div class="hint">Checks itself when you pick "Called — left voicemail." You can turn it on or off for any text.</div>
       </div>
       <div class="f full" data-req id="tEmailWrap">
         <span class="lbl">Email</span>
@@ -711,6 +698,22 @@ aside .card{border-top-color:var(--gold)}
           <label class="gold"><input type="radio" name="tEmail" value="no">No email on file</label>
         </div>
         <div class="hint">"Email sent" and "Will send" fill in the date of loss and PD adjuster's name and phone from the Email tab. "No email on file" asks them to text back their email address.</div>
+      </div>
+      <div class="f full">
+        <span class="lbl">What's this text for?</span>
+        <div class="opts">
+          <label><input type="radio" name="tPurpose" value="ask" checked>Asking for info</label>
+          <label class="gold"><input type="radio" name="tPurpose" value="info">Info only — got what I needed</label>
+        </div>
+        <div class="hint">"Info only" sends your name, the claim info and the PD adjuster's contact, with nothing for them to send back.</div>
+      </div>
+      <div class="f full" id="tPendWrap">
+        <div class="opts"><label class="gold"><input type="checkbox" id="tLiabPend">Liability is pending, but I'm still moving forward with their injury info</label></div>
+        <div class="hint">Checks itself when Liability is set to Pending on New File Review.</div>
+      </div>
+      <div class="f full" id="tQsWrap">
+        <div class="opts"><label class="gold"><input type="checkbox" id="tQs">Include injury &amp; work questions</label></div>
+        <div class="hint">Checks itself when you pick "Called — left voicemail." You can turn it on or off for any text.</div>
       </div>
     </div>
   </div>
@@ -1002,7 +1005,10 @@ window.copyLines = async function(text, heads){
   // ---- Helpers ----
   const num = id => { const n = parseFloat($(id).value.replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; };
   const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-  const naVal = id => { const c = form.querySelector('[data-na="' + id + '"]'); return c && c.checked ? 'N/A' : v(id); };
+  const naVal = id => {
+    const u = form.querySelector('[data-unk="' + id + '"]'); if (u && u.checked) return 'Unknown';
+    const c = form.querySelector('[data-na="' + id + '"]'); return c && c.checked ? 'N/A' : v(id);
+  };
   const withNote = (main, note) => main && note ? main + ' - ' + note : (main || note);
 
   function grow(t){ t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
@@ -1022,7 +1028,7 @@ window.copyLines = async function(text, heads){
   const oemrTotal = () => OEMR.filter(([id]) => id !== 'oSpecials').reduce((s, [id]) => s + num(id), 0);
 
   const noContact = () => ['Voicemail', 'NoVM', 'NoInfo'].includes(r('spoke'));
-  const textOnly = () => r('htMode') === 'text';   // intro text asks for their info instead of a call
+  const textOnly = () => r('spoke') === 'TextOnly';   // texted them for their info instead of a call
   const joinList = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
   function planLine(){
     const sp = r('spoke');
@@ -1077,9 +1083,9 @@ window.copyLines = async function(text, heads){
     const to = textOnly();
     const vm = noContact() || to;
     L.push('-----', 'Initial Injury Contact');
-    if ($('htSent').checked && r('htMode') !== 'none') L.push(r('htMode') === 'text' ? 'Contacted Claimant requesting Injury Information.' : 'Heads-up text sent to claimant prior to call.');
+    if ($('htSent').checked && r('htMode') !== 'none') L.push('Heads-up text sent to claimant prior to call.');
     if (to) {
-      // text only: the intro text line above is the whole contact section
+      L.push('Contacted Claimant requesting Injury Information.');
     } else if (noContact()) {
       L.push('Contacted: No - ' + ({ Voicemail: 'left voicemail', NoVM: 'unable to leave voicemail', NoInfo: 'no contact information for claimant' })[r('spoke')]);
       if (v('vmNotes')) L.push('Notes: ' + v('vmNotes'));
@@ -1098,11 +1104,11 @@ window.copyLines = async function(text, heads){
       readPax().forEach((p, i) => { if (p.name || p.info) L.push('* Passenger ' + (i + 1) + ': ' + withNote(p.name, p.info)); });
       const ic = r('impactClmnt');
       opt('Impact Rating, per Claimant', ic === 'Other' ? v('impactClmntOther') : ic);
+      const sb = r('seatbelt');
+      opt('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb);
       opt('Airbags deployed', r('airbags'));
       opt('Seatbelt locked', r('beltLock'));
       if (v('impactNotes')) L.push('Impact notes: ' + v('impactNotes'));
-      const sb = r('seatbelt');
-      opt('Wearing a seatbelt', sb === 'Other' ? v('seatbeltOther') : sb);
       const pn = naVal('pain') === 'N/A' ? 'N/A' : v('pain').replace(/\s*\/\s*10\s*$/, '');
       opt('Pain rating (1-10)', pn && pn !== 'N/A' ? pn + '/10' : pn);
     }
@@ -1134,6 +1140,7 @@ window.copyLines = async function(text, heads){
       L.push('', 'Out of Pocket Expenses');
       const oy = r('oopYN');
       if (oy === 'No') L.push('No out of pocket expenses claimed');
+      else if (oy === 'Unknown') L.push('Out of pocket expenses unknown at this time');
       else if (oy === 'Yes') {
         readOop().forEach(o => { if (o.what || o.amtTxt) L.push('* ' + [o.what, o.amtTxt ? money(o.amt) : ''].filter(Boolean).join(' - ')); });
         const tot = oopTotal();
@@ -1146,6 +1153,8 @@ window.copyLines = async function(text, heads){
       L.push('', 'Loss of Earnings');
       if (loe === 'No') {
         L.push('No loss of earnings claimed');
+      } else if (loe === 'Unknown') {
+        L.push('Loss of earnings unknown at this time');
       } else if (loe === 'Yes') {
         L.push(line('Number of Work Days Missed', naVal('daysMissed')));
         L.push(line('Occupation', naVal('occupation')));
@@ -1225,7 +1234,7 @@ window.copyLines = async function(text, heads){
   // ---- Required check ----
   function filled(wrap){
     if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
-    if (textOnly() && wrap.closest('#contactCard, #injCard, #insCard, #oopCard, #loeCard, #payCard')) return true;
+    if (textOnly() && (wrap.closest('#injCard, #insCard, #oopCard, #loeCard, #payCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (noContact() && (wrap.closest('#injCard, #insCard, #oopCard, #loeCard, #payCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (wrap.id === 'planWrap') return !noContact() || textOnly() || !!form.querySelector('#planOpts input:checked');
     if (wrap.id === 'payWrap') return r('payYN') === 'No' || (r('payYN') === 'Yes' && !!r('payType'));
@@ -1244,6 +1253,7 @@ window.copyLines = async function(text, heads){
     }
     if (wrap.id === 'followWrap') { const f = v('followDays'); return f === 'Other' ? !!v('followOther') : !!f; }
     if (wrap.id === 'spokeWrap') { const s = r('spoke'); return s === 'Claimant' || s === 'Voicemail' || s === 'NoVM' || s === 'NoInfo' || (s === 'Other' && !!v('spokeOther')) || (s === 'Custom' && !!v('spokeCustom')); }
+    const unk = wrap.querySelector('[data-unk]'); if (unk && unk.checked) return true;
     const na = wrap.querySelector('[data-na]');
     if (na && na.checked) return true;
     const radios = wrap.querySelectorAll('input[type=radio]');
@@ -1290,9 +1300,11 @@ window.copyLines = async function(text, heads){
   function pullReserves(){
     const oy = r('oopYN');
     if (oy === 'No') setRes('oopeRes', 'oopeAmt', 'N/A');
+    else if (oy === 'Unknown') setRes('oopeRes', 'oopeAmt', 'TBD');
     else if (oy === 'Yes') { const t = oopTotal(); setRes('oopeRes', 'oopeAmt', t ? 'Amount' : 'TBD', t); }
     const loe = r('loe');
     if (loe === 'No') setRes('lwRes', 'lwAmt', 'N/A');
+    else if (loe === 'Unknown') setRes('lwRes', 'lwAmt', 'TBD');
     else if (loe === 'Yes') {
       if (form.querySelector('[data-na="totalLW"]').checked) setRes('lwRes', 'lwAmt', 'N/A');
       else { const a = parseAmt(v('totalLW')); setRes('lwRes', 'lwAmt', a !== null ? 'Amount' : 'TBD', a); }
@@ -1310,19 +1322,7 @@ window.copyLines = async function(text, heads){
     const dol = v('rcDol') ? v('rcDol').split('-').slice(1).concat(v('rcDol').split('-')[0]).join('/') : '[date]';
     const intro = 'Hello ' + (v('htName') || '[Claimant name]') + ' - This is Dania, the Bodily Injury Adjuster handling the injury portion of your ' + dol +
       ' accident (claim number ' + (v('rcClaim') || '[claim #]') + ').';
-    const pend = window.liabPendingLine() ? ' ' + window.liabPendingLine() : '';
-    if (r('htMode') === 'text') {
-      return [intro + pend + ' I am reaching out to check in on how you are doing and to gather some information about the injury portion of your claim. When you have a moment, please reply with:',
-        '- Any injuries from the accident',
-        '- Any medical treatment you have had (if any) and where',
-        '- Any time you have missed from work',
-        '- Any out-of-pocket expenses related to the accident',
-        '',
-        window.pdLine(),
-        '',
-        'You can reply to this text, but this number cannot receive calls. To speak with me by phone, please call 480-977-4016 (that line cannot receive texts). Thank you.'].join('\n');
-    }
-    return intro + pend + ' I will be calling you shortly from 480-977-4016 to check in on how you are doing and go over your injury claim.' +
+    return intro + ' I will be calling you shortly from 480-977-4016 to check in on how you are doing and go over your injury claim.' +
       ($('htHandy').checked ? ' When we talk, it will help to have the following handy: details about any injuries, any medical treatment you have had (if any), your health insurance information, and any time you have missed from work.' : '') +
       '\n\n' + window.pdLine() + ' Thank you.';
   }
@@ -1330,7 +1330,7 @@ window.copyLines = async function(text, heads){
     const none = r('htMode') === 'none';
     document.querySelectorAll('#htCard .htBody').forEach(el => el.classList.toggle('hide', none));
     if (none) $('htSent').checked = false;
-    $('htHandyWrap').classList.toggle('hide', none || r('htMode') === 'text');
+    $('htHandyWrap').classList.toggle('hide', none);
     if (!htEdited) htOut.textContent = buildHT();
   }
   htOut.addEventListener('input', () => { htEdited = true; $('htEditedBar').classList.add('show'); });
@@ -1351,7 +1351,6 @@ window.copyLines = async function(text, heads){
     pullReserves();
     const to = textOnly(), vm = noContact() && !to;
     ['injCard', 'insCard', 'oopCard', 'loeCard', 'payCard'].forEach(id => $(id).classList.toggle('hide', vm || to));
-    $('contactCard').classList.toggle('hide', to);
     $('payHow').classList.toggle('hide', r('payYN') !== 'Yes');
     $('oopFields').classList.toggle('hide', r('oopYN') !== 'Yes');
     if (r('oopYN') === 'Yes' && !document.querySelector('#oopList .oopRow')) addOopRow();
@@ -1367,8 +1366,8 @@ window.copyLines = async function(text, heads){
     $('emsTxWrap').classList.toggle('hide', r('ems') !== 'Yes');
     $('ownWrap').classList.toggle('hide', !showOwn());
     $('vmNotes').classList.toggle('hide', !vm);
-    document.querySelectorAll('#contactCard .grid > .f:not(#spokeWrap)').forEach(f => f.classList.toggle('ctcHide', vm));
-    $('paxWrap').classList.toggle('hide', vm || !(parseInt(v('passengers')) > 0));
+    document.querySelectorAll('#contactCard .grid > .f:not(#spokeWrap)').forEach(f => f.classList.toggle('ctcHide', vm || to));
+    $('paxWrap').classList.toggle('hide', vm || to || !(parseInt(v('passengers')) > 0));
     $('lossWrap').classList.toggle('hide', r('liab') === 'Pending');
     $('seatbeltOther').classList.toggle('hide', r('seatbelt') !== 'Other');
     $('followOther').classList.toggle('hide', v('followDays') !== 'Other');
@@ -1379,7 +1378,7 @@ window.copyLines = async function(text, heads){
     $('futOther').classList.toggle('hide', r('futRes') !== 'Other');
     $('loeFields').classList.toggle('hide', r('loe') !== 'Yes');
     $('oemrPanel').classList.toggle('hide', r('oemr') !== 'Yes');
-    form.querySelectorAll('[data-na]').forEach(c => { $(c.dataset.na).disabled = c.checked; });
+    form.querySelectorAll('[data-na]').forEach(c => { const u = form.querySelector('[data-unk="' + c.dataset.na + '"]'); $(c.dataset.na).disabled = c.checked || !!(u && u.checked); });
     document.querySelectorAll('#nclList .ncl').forEach(b => {
       const na = b.querySelector('.nclNA').checked;
       b.querySelectorAll('.nclOpts input:not(.nclNA)').forEach(c => { c.disabled = na; if (na) c.checked = false; });
@@ -1423,7 +1422,6 @@ window.copyLines = async function(text, heads){
     const ph = d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : (v('rcPhone') || '[phone]');
     return 'For questions regarding liability, insurance coverage, vehicle damage, rental transportation, or repairs, please contact the Property Damage/Liability Adjuster: ' + (v('rcCra') || '[PD adjuster]') + ' at ' + ph + '.';
   };
-  window.liabPendingLine = () => $('liabPendMsg').checked ? 'Please note that liability is currently pending; however, I would still like to move forward with gathering information about your injuries, treatment, and any related expenses so we can keep your claim moving.' : '';
   function readNeeded(){
     return [...document.querySelectorAll('#nclList .ncl')].map(b => ({
       name: multi() ? b.querySelector('.nclName').value.trim() : '',
@@ -1483,7 +1481,7 @@ window.copyLines = async function(text, heads){
   $('resyncBtn').onclick = () => { edited = false; $('editedBar').classList.remove('show'); renderOut(); };
 
   // Which note lines each form field writes to
-  const BY_ID = {htSent:['Heads-up text','Contacted Claimant requesting'],liabPendMsg:['Hello'],payDetail:['Payment Information'],liabPct:['Liability'],liabReason:['Liability'],liabAlign:['Liability'],policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Contacted'],spokeCustom:['Contacted'],ctName:['Contacted'],vmNotes:['Contacted','Notes:'],
+  const BY_ID = {htSent:['Heads-up text'],payDetail:['Payment Information'],liabPct:['Liability'],liabReason:['Liability'],liabAlign:['Liability'],policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Contacted'],spokeCustom:['Contacted'],ctName:['Contacted'],vmNotes:['Contacted','Notes:'],
     feeling:['How are you feeling'],passengers:['Passengers'],impactNotes:['Impact notes'],seatbeltOther:['Wearing a seatbelt'],pain:['Pain rating'],
     injuryDetails:['Injury Details'],priorHistory:['Prior Injuries'],ambulanceNotes:['EMS details'],impactClmntOther:['Impact Rating, per'],er:['ER location'],diagnostics:['Diagnostics'],
     initialTx:['Initial Treatment'],futureTx:['Future Treatment'],healthIns:['Health Insurance'],prop213:['Prop 213'],
@@ -1491,7 +1489,7 @@ window.copyLines = async function(text, heads){
     oSpecials:['Specials considered'],oOope:['OOPE considered','Amount paid'],oLw:['Lost wages considered','Amount paid'],oGens:['Gens considered','Amount paid'],
     followDays:['Next Follow up'],followOther:['Next Follow up'],notes:['Notes:'],medAmt:['Medicals:','TOTAL'],medDays:['Medicals:'],gensAmt:['Gens:','TOTAL'],
     oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL']};
-  const BY_NAME = {payYN:['Payment Information'],payType:['Payment Information'],liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Contacted','Attempted to contact'],ctHow:['Contacted'],htMode:['Heads-up text','Contacted Claimant requesting'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
+  const BY_NAME = {payYN:['Payment Information'],payType:['Payment Information'],liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Contacted','Attempted to contact'],ctHow:['Contacted'],htMode:['Hello'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
     airbags:['Airbags'],beltLock:['Seatbelt locked'],emsTx:['Transported'],ownHosp:['Went to hospital'],seatbelt:['Wearing a seatbelt'],ems:['EMS on scene','Transported','Went to hospital'],medi:['Medicare'],
     loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Meds:','Futures:','Gens:','TOTAL'],futRes:['Futures:'],futOther:['Futures:'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
   function keysFor(el){
@@ -1556,8 +1554,9 @@ window.copyLines = async function(text, heads){
     }
     markManual(t);
     if (t.id === 'passengers') renderPax();
-    if (t.id === 'liabPendMsg') t.dataset.manual = '1';
-    if (t.name === 'liab' && !$('liabPendMsg').dataset.manual) $('liabPendMsg').checked = t.value === 'Pending';
+    if (t.dataset.unk && t.checked) { const n = form.querySelector('[data-na="' + t.dataset.unk + '"]'); if (n) n.checked = false; }
+    if (t.dataset.na && t.checked) { const u = form.querySelector('[data-unk="' + t.dataset.na + '"]'); if (u) u.checked = false; }
+    if (t.name === 'liab' && !$('tLiabPend').dataset.manual) { $('tLiabPend').checked = t.value === 'Pending'; $('tLiabPend').dispatchEvent(new Event('change', { bubbles: true })); }
     if (t.name === 'spoke' && noContact() && !r('oemr')) form.querySelector('input[name="oemr"][value="No"]').checked = true;
     if (t.classList.contains('nclNA') && t.checked) { const b = t.closest('.ncl'); b._custom = []; renderNclChips(b); }
     sync();
@@ -2410,6 +2409,7 @@ cra + ' and I handle different portions of the claim and will work together to a
         : hello + 'My name is Dania and I am the Bodily Injury Adjuster handling the injury-related portion of your ' +
           (fmtDate(v('tDol')) || '[date]') + ' accident (claim number ' + (v('tClaim') || '[claim #]') + ').' +
           (OPEN[c] ? ' ' + OPEN[c] : '')) +
+      ($('tLiabPend').checked ? ' Please note that liability is currently pending; however, I would still like to move forward with gathering information about your injuries, treatment, and any related expenses so we can keep your claim moving.' : '') +
       EMAIL_LINE[em];
     // Needed from Claimant items (only when there's no email covering them)
     const T_MAP = { DOB: 'your date of birth', SSN: 'the last 5 of your SSN', Address: 'your current address', Phone: 'the best phone number to reach you', Gender: 'your gender',
@@ -2485,6 +2485,7 @@ cra + ' and I handle different portions of the claim and will work together to a
   function syncFromBtn(){
     $('tEmailWrap').classList.toggle('hide', infoOnly());
     $('tQsWrap').classList.toggle('hide', infoOnly());
+    $('tPendWrap').classList.toggle('hide', infoOnly());
     const b = $('tFromEmail'); b.disabled = !emailCarries() && !!r('tEmail');
     b.title = b.disabled ? 'No email for this one, so there are no email details to use' : '';
     b.style.opacity = b.disabled ? '.45' : ''; b.style.cursor = b.disabled ? 'not-allowed' : '';
@@ -2537,6 +2538,7 @@ cra + ' and I handle different portions of the claim and will work together to a
   };
 
   document.addEventListener('needed-change', () => render());
+  $('tLiabPend').addEventListener('change', e => { if (e.isTrusted) e.target.dataset.manual = '1'; render(); });
   syncFromBtn(); render();
 })();
 </script>
