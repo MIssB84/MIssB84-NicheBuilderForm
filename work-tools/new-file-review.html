@@ -85,6 +85,12 @@ aside .card{border-top-color:var(--gold)}
 .rstat.ok{color:var(--gold);font-weight:700}
 .locked{opacity:.4;pointer-events:none;filter:grayscale(.3)}
 .lockNote{margin-top:10px;padding:8px 12px;border:1px dashed var(--gold);border-radius:8px;background:var(--gold-soft);color:#7d6128;font-size:12.5px;font-weight:600}
+#tab-offer aside{max-height:calc(100vh - 32px);overflow:auto;padding-right:2px}
+#tab-offer .out{max-height:none}
+#tab-offer .out b{color:var(--mauve)}
+.mlist{margin:8px 0 0;padding-left:20px}
+.mlist li{margin:4px 0}
+.mlist li button{border:0;background:none;color:var(--mauve);cursor:pointer;font-size:15px;margin-left:6px}
 .ncl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;margin-top:8px}
 .nclHead{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .nclHead .x{border:1px solid #e0cdd4;background:#fff;color:var(--mauve);border-radius:6px;width:32px;height:34px;cursor:pointer;font-size:16px;flex:none}
@@ -127,6 +133,7 @@ aside .card{border-top-color:var(--gold)}
   <button type="button" class="tab active" data-tab="review">New File Review</button>
   <button type="button" class="tab" data-tab="email">Contact Email</button>
   <button type="button" class="tab" data-tab="text">Contact Text</button>
+  <button type="button" class="tab" data-tab="offer">Offer</button>
   <button type="button" class="tab clearAll" title="Clears every tab and the scratch pad">Clear all tabs</button>
 </nav>
 
@@ -394,6 +401,29 @@ aside .card{border-top-color:var(--gold)}
       <div class="f"><div class="lh"><label class="lbl" for="schedule">Work Days a week / Work hours a day</label><label class="na"><input type="checkbox" data-na="schedule">N/A</label></div><textarea id="schedule"></textarea></div>
       <div class="f"><div class="lh"><label class="lbl" for="totalLW">Total Lost Wages</label><label class="na"><input type="checkbox" data-na="totalLW">N/A</label></div><textarea id="totalLW"></textarea></div>
       <div class="f"><div class="lh"><label class="lbl" for="drNote">Doctor's note 3-5 days</label><label class="na"><input type="checkbox" data-na="drNote">N/A</label></div><textarea id="drNote"></textarea></div>
+    </div>
+  </div>
+
+  <!-- PAYMENT INFORMATION -->
+  <div class="card" id="payCard">
+    <h2>Payment Information</h2>
+    <div class="grid">
+      <div class="f full" data-req id="payWrap">
+        <span class="lbl">Payment Information Obtained?</span>
+        <div class="opts">
+          <label><input type="radio" name="payYN" value="Yes">Yes</label>
+          <label><input type="radio" name="payYN" value="No">No</label>
+        </div>
+        <div id="payHow" class="hide" style="margin-top:8px">
+          <span class="sub">How they want to be paid</span>
+          <div class="opts">
+            <label><input type="radio" name="payType" value="Zelle">Zelle</label>
+            <label><input type="radio" name="payType" value="QCP">QCP</label>
+            <label><input type="radio" name="payType" value="Mailing address for paper check">Mailing address for paper check</label>
+          </div>
+          <input type="text" id="payDetail" placeholder="Confirmed info (optional), e.g. Zelle phone/email or mailing address" style="margin-top:8px">
+        </div>
+      </div>
     </div>
   </div>
 
@@ -691,10 +721,163 @@ aside .card{border-top-color:var(--gold)}
 </div>
 </section>
 
+<section class="tabpanel hide" id="tab-offer">
+<p class="intro">Check off the three items first to unlock the offer. Then pick how you're offering, fill in the details, and copy what you need.</p>
+<div class="wrap">
+<form id="oform" autocomplete="off">
+  <div class="card" id="oGateCard">
+    <h2>Before You Offer</h2>
+    <div class="opts" style="flex-direction:column;align-items:flex-start;gap:8px">
+      <label><input type="checkbox" id="oCov">Coverage is cleared</label>
+      <label><input type="checkbox" id="oLiab">Liability accepted</label>
+      <label class="gold"><input type="checkbox" id="oAlign">I am in alignment with liability</label>
+    </div>
+    <div class="actions" style="margin-top:10px">
+      <button type="button" class="btn ghost" id="oAlignCopy">Copy "I am in alignment."</button>
+      <span class="rstat" id="oAlignMsg"></span>
+    </div>
+    <div class="lockNote" id="oLockNote">Check all three to unlock the offer.</div>
+  </div>
+
+  <div id="oBody">
+  <div class="card">
+    <h2>Claimant &amp; Method</h2>
+    <div class="grid">
+      <div class="f" data-req><label class="lbl" for="oName">Claimant name</label><input type="text" id="oName"></div>
+      <div class="f">
+        <span class="lbl">Offering by</span>
+        <div class="opts">
+          <label><input type="radio" name="oMethod" value="Text" checked>Text</label>
+          <label><input type="radio" name="oMethod" value="Phone">Phone</label>
+          <label><input type="radio" name="oMethod" value="Email">Email</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Offer</h2>
+    <div class="grid">
+      <div class="f full" data-req>
+        <span class="lbl">Tier</span>
+        <div class="opts">
+          <label><input type="radio" name="oTier" value="1">Tier 1</label>
+          <label><input type="radio" name="oTier" value="2">Tier 2</label>
+          <label><input type="radio" name="oTier" value="3">Tier 3</label>
+        </div>
+        <div class="hint">Picking a tier fills in the usual medicals and days. You can change them.</div>
+      </div>
+      <div class="f" data-req><label class="lbl" for="oMeds">Medicals set aside (up to)</label><div class="money"><span>$</span><input type="text" id="oMeds" inputmode="decimal"></div></div>
+      <div class="f" data-req><label class="lbl" for="oDays">Days allowed for treatment</label><input type="number" id="oDays" min="1" step="1" inputmode="numeric"></div>
+      <div class="f" data-req><label class="lbl" for="oGensPd">Paid today for pain &amp; discomfort (gens)</label><div class="money"><span>$</span><input type="text" id="oGensPd" inputmode="decimal"></div></div>
+      <div class="f"><label class="lbl" for="oErd">ERD</label><input type="date" id="oErd"><div class="hint">Fills in from the days. Change the date and the days update to match.</div></div>
+      <div class="f full" data-req id="oNfuWrap">
+        <label class="lbl" for="oNfu">Next Follow Up</label>
+        <select id="oNfu">
+          <option value=""></option>
+          <option>Continue to follow up with claimant to obtain payment info.</option>
+          <option>Continue to follow up with claimant re: treatment.</option>
+          <option>No further follow up needed, payment issued to claimant.</option>
+          <option value="Other">Type my own…</option>
+        </select>
+        <input type="text" id="oNfuOther" class="hide" placeholder="Type your own follow up" style="margin-top:6px">
+      </div>
+      <div class="f" data-req id="oLoeWrap">
+        <span class="lbl">LOE</span>
+        <div class="opts">
+          <label><input type="radio" name="oLoe" value="TBD">TBD</label>
+          <label><input type="radio" name="oLoe" value="N/A">N/A</label>
+          <label><input type="radio" name="oLoe" value="Amount">Amount</label>
+        </div>
+        <div class="money hide" id="oLoeAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="oLoeAmt" inputmode="decimal"></div>
+      </div>
+      <div class="f" data-req id="oOopeWrap">
+        <span class="lbl">OOPE</span>
+        <div class="opts">
+          <label><input type="radio" name="oOope" value="TBD">TBD</label>
+          <label><input type="radio" name="oOope" value="N/A">N/A</label>
+          <label><input type="radio" name="oOope" value="Amount">Amount</label>
+        </div>
+        <div class="money hide" id="oOopeAmtWrap" style="margin-top:6px"><span>$</span><input type="text" id="oOopeAmt" inputmode="decimal"></div>
+      </div>
+      <div class="f full hint">An LOE or OOPE amount is also added to Text 3 as a payment you can issue today.</div>
+      <div class="f full">
+        <span class="lbl">Zelle info</span>
+        <div class="opts">
+          <label><input type="radio" name="oZelle" value="ask" checked>Not on file — ask Zelle or check</label>
+          <label><input type="radio" name="oZelle" value="onfile">On file</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Merits</h2>
+    <div class="grid">
+      <div class="f full">
+        <span class="lbl">Claimant's Merits</span>
+        <div class="row"><input type="text" id="oCmNew" placeholder="Type a merit, then press Enter"><button type="button" class="btn ghost" id="oCmAdd">Add</button></div>
+        <ul class="mlist" id="oCmList"></ul>
+      </div>
+      <div class="f full">
+        <span class="lbl">Our Merits</span>
+        <div class="row"><input type="text" id="oOmNew" placeholder="Type a merit, then press Enter"><button type="button" class="btn ghost" id="oOmAdd">Add</button></div>
+        <ul class="mlist" id="oOmList"></ul>
+      </div>
+    </div>
+  </div>
+  </div>
+</form>
+
+<aside>
+  <div class="ostack" id="oOutputs">
+    <div class="card hide" id="oMethodNote"><div class="hint" id="oMethodNoteTxt"></div></div>
+    <div id="oTextsBox">
+    <div class="card">
+      <h2>Text 1</h2>
+      <div class="out" id="oT1"></div>
+      <div class="actions"><button type="button" class="btn ghost" data-ocopy="1">Copy Text 1</button></div>
+    </div>
+    <div class="card">
+      <h2>Text 2</h2>
+      <div class="out" id="oT2"></div>
+      <div class="actions"><button type="button" class="btn ghost" data-ocopy="2">Copy Text 2</button></div>
+    </div>
+    <div class="card">
+      <h2>Text 3</h2>
+      <div class="out" id="oT3"></div>
+      <div class="actions"><button type="button" class="btn ghost" data-ocopy="3">Copy Text 3</button></div>
+    </div>
+    <div class="card">
+      <div class="actions"><button type="button" class="btn" id="oCopyAll">Copy all 3 texts (for eval)</button></div>
+    </div>
+    </div>
+    <div class="card">
+      <h2>Merits</h2>
+      <div class="out" id="oMer"></div>
+      <div class="actions"><button type="button" class="btn ghost" id="oCopyMer">Copy merits</button></div>
+    </div>
+    <div class="card">
+      <h2>Negotiations</h2>
+      <div class="out" id="oNeg"></div>
+      <div class="actions"><button type="button" class="btn ghost" id="oCopyNeg">Copy negotiations</button></div>
+    </div>
+    <div class="card">
+      <div class="actions">
+        <button type="button" class="btn ghost" id="oClearBtn">Clear form</button>
+        <span id="oStatus" class="rstat"></span>
+      </div>
+    </div>
+  </div>
+</aside>
+</div>
+</section>
+
 <nav class="tabs bottom">
   <button type="button" class="tab active" data-tab="review">New File Review</button>
   <button type="button" class="tab" data-tab="email">Contact Email</button>
   <button type="button" class="tab" data-tab="text">Contact Text</button>
+  <button type="button" class="tab" data-tab="offer">Offer</button>
   <button type="button" class="tab clearAll" title="Clears every tab and the scratch pad">Clear all tabs</button>
 </nav>
 
@@ -703,6 +886,19 @@ aside .card{border-top-color:var(--gold)}
 <script>
 // Shared copy: Windows-style line breaks for plain-text boxes, plus an HTML version
 // with real line breaks for web/rich-text boxes, so lines stay stacked wherever you paste.
+window.copyRich = async function(plainText, htmlText){
+  const plain = String(plainText).replace(/\r\n?/g, '\n').split('\n').join('\r\n');
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/plain': new Blob([plain], { type: 'text/plain' }),
+        'text/html': new Blob([htmlText], { type: 'text/html' })
+      })]);
+      return;
+    }
+  } catch (e) {}
+  return window.copyLines(plainText);
+};
 window.copyLines = async function(text, heads){
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
   const plain = lines.join('\r\n');
@@ -789,7 +985,7 @@ window.copyLines = async function(text, heads){
   function lockTargets(){
     const after = []; let el = $('liabWrap').nextElementSibling;
     while (el) { after.push(el); el = el.nextElementSibling; }
-    return after.concat(['contactCard', 'injCard', 'insCard', 'oopCard', 'loeCard', 'resolCard', 'resCard'].map(id => $(id)));
+    return after.concat(['contactCard', 'injCard', 'insCard', 'oopCard', 'loeCard', 'payCard', 'resolCard', 'resCard'].map(id => $(id)));
   }
   function liabLine(){
     const liab = r('liab');
@@ -898,6 +1094,12 @@ window.copyLines = async function(text, heads){
       }
     }
 
+    if (!vm) {
+      const py = r('payYN');
+      const how = py === 'Yes' ? [r('payType'), v('payDetail')].filter(Boolean).join(' - ') : '';
+      L.push('', ('Payment Information Obtained? ' + (py ? py + (how ? ' - ' + how : '') : '')).trim());
+    }
+
     L.push('-----', 'Resolution and Follow Up');
     if (vm) L.push(planLine());
     const oemr = r('oemr');
@@ -961,8 +1163,9 @@ window.copyLines = async function(text, heads){
   // ---- Required check ----
   function filled(wrap){
     if (wrap.id === 'lossWrap') return r('liab') === 'Pending' || !!v('lossFacts');
-    if (noContact() && (wrap.closest('#injCard, #insCard, #oopCard, #loeCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
+    if (noContact() && (wrap.closest('#injCard, #insCard, #oopCard, #loeCard, #payCard') || (wrap.closest('#contactCard') && wrap.id !== 'spokeWrap'))) return true;
     if (wrap.id === 'planWrap') return !noContact() || !!form.querySelector('#planOpts input:checked');
+    if (wrap.id === 'payWrap') return r('payYN') === 'No' || (r('payYN') === 'Yes' && !!r('payType'));
     if (wrap.id === 'liabWrap') {
       const l = r('liab');
       if (l === 'Adverse') return !!v('liabPct').replace(/%/g, '').trim() && $('liabAlign').checked;
@@ -1065,7 +1268,8 @@ window.copyLines = async function(text, heads){
     renderHT();
     pullReserves();
     const vm = noContact();
-    ['injCard', 'insCard', 'oopCard', 'loeCard'].forEach(id => $(id).classList.toggle('hide', vm));
+    ['injCard', 'insCard', 'oopCard', 'loeCard', 'payCard'].forEach(id => $(id).classList.toggle('hide', vm));
+    $('payHow').classList.toggle('hide', r('payYN') !== 'Yes');
     $('oopFields').classList.toggle('hide', r('oopYN') !== 'Yes');
     if (r('oopYN') === 'Yes' && !document.querySelector('#oopList .oopRow')) addOopRow();
     $('oopTotal').textContent = money(oopTotal());
@@ -1187,7 +1391,7 @@ window.copyLines = async function(text, heads){
   $('resyncBtn').onclick = () => { edited = false; $('editedBar').classList.remove('show'); renderOut(); };
 
   // Which note lines each form field writes to
-  const BY_ID = {htSent:['Heads-up text'],liabPct:['Liability'],liabReason:['Liability'],liabAlign:['Liability'],policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],spokeCustom:['Spoke with'],vmNotes:['Spoke with','Notes:'],
+  const BY_ID = {htSent:['Heads-up text'],payDetail:['Payment Information'],liabPct:['Liability'],liabReason:['Liability'],liabAlign:['Liability'],policyState:['Policy State'],lossState:['Policy State'],lossFacts:['Loss Facts'],spokeOther:['Spoke with'],spokeCustom:['Spoke with'],vmNotes:['Spoke with','Notes:'],
     feeling:['How are you feeling'],passengers:['Passengers'],impactNotes:['Impact notes'],seatbeltOther:['Wearing a seatbelt'],pain:['Pain rating'],
     injuryDetails:['Injury Details'],priorHistory:['Prior Injuries'],ambulanceNotes:['EMS details'],impactClmntOther:['Impact Rating, per'],er:['ER location'],diagnostics:['Diagnostics'],
     initialTx:['Initial Treatment'],futureTx:['Future Treatment'],healthIns:['Health Insurance'],prop213:['Prop 213'],
@@ -1195,7 +1399,7 @@ window.copyLines = async function(text, heads){
     oSpecials:['Specials considered'],oOope:['OOPE considered','Amount paid'],oLw:['Lost wages considered','Amount paid'],oGens:['Gens considered','Amount paid'],
     followDays:['Next Follow up'],followOther:['Next Follow up'],notes:['Notes:'],medAmt:['Medicals:','TOTAL'],medDays:['Medicals:'],gensAmt:['Gens:','TOTAL'],
     oopeAmt:['OOPE:','TOTAL'],lwAmt:['Lost wages:','TOTAL']};
-  const BY_NAME = {liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Spoke with','Attempted to contact'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
+  const BY_NAME = {payYN:['Payment Information'],payType:['Payment Information'],liab:['Liability'],impactMine:['Impact Rating:'],spoke:['Spoke with','Attempted to contact'],iso:['5 Key ISO'],impactClmnt:['Impact Rating, per'],
     airbags:['Airbags'],beltLock:['Seatbelt locked'],emsTx:['Transported'],ownHosp:['Went to hospital'],seatbelt:['Wearing a seatbelt'],ems:['EMS on scene','Transported','Went to hospital'],medi:['Medicare'],
     loe:['Loss of Earnings','No loss of earnings'],oemr:['OEMR'],tier:['Tier','Medicals:','Meds:','Futures:','Gens:','TOTAL'],futRes:['Futures:'],futOther:['Futures:'],oopeRes:['OOPE:','TOTAL'],lwRes:['Lost wages:','TOTAL']};
   function keysFor(el){
@@ -1312,7 +1516,7 @@ window.copyLines = async function(text, heads){
   $('nextClmntBtn').onclick = () => {
     if (!confirm('Start the next claimant?\n\nKeeps Claim Info, Liability, states, Needed from Claimant, Loss Facts and Impact Rating. Clears everything after that, plus the scratch pad, the Email tab and the Text tab.')) return;
     htEdited = false; $('htEditedBar').classList.remove('show');
-    ['htCard', 'contactCard', 'injCard', 'insCard', 'oopCard', 'loeCard', 'resolCard', 'resCard'].forEach(id => {
+    ['htCard', 'contactCard', 'injCard', 'insCard', 'oopCard', 'loeCard', 'payCard', 'resolCard', 'resCard'].forEach(id => {
       $(id).querySelectorAll('input, textarea, select').forEach(el => {
         if (el.type === 'radio' || el.type === 'checkbox') el.checked = el.defaultChecked;
         else if (el.tagName === 'SELECT') { el.selectedIndex = Math.max(0, [...el.options].findIndex(o => o.defaultSelected)); }
@@ -1419,12 +1623,220 @@ window.copyLines = async function(text, heads){
 })();
 </script>
 <script>
+// ===== Text Offer tab =====
+(function(){
+  const $ = id => document.getElementById(id);
+  const form = $('oform');
+  const v = id => $(id).value.trim();
+  const r = n => { const e = form.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ''; };
+  const num = id => { const n = parseFloat($(id).value.replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; };
+  const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const amt = id => v(id) ? money(num(id)) : '$[amount]';
+  const TIERS = { '1': 5000, '2': 10000, '3': 15000 };
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const S = (t, b) => ({ t, b: !!b });
+
+  // ---- Gate ----
+  const unlocked = () => $('oCov').checked && $('oLiab').checked && $('oAlign').checked;
+
+  // ---- ERD: today + days ----
+  const p2 = x => String(x).padStart(2, '0');
+  const today = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+  const iso = t => t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate());
+  function daysToErd(){            // days -> ERD date box
+    const d = parseInt(v('oDays'), 10);
+    if (!d) { $('oErd').value = ''; return; }
+    const t = today(); t.setDate(t.getDate() + d); $('oErd').value = iso(t);
+  }
+  function erdToDays(){            // ERD date box -> days
+    if (!v('oErd')) return;
+    const [y, m, dd] = v('oErd').split('-').map(Number);
+    const diff = Math.round((new Date(y, m - 1, dd) - today()) / 86400000);
+    if (diff > 0) $('oDays').value = diff;
+  }
+  function erd(){
+    const d = parseInt(v('oDays'), 10);
+    if (!d || !v('oErd')) return '';
+    const [y, m, dd] = v('oErd').split('-');
+    return m + '/' + dd + '/' + y + ' (' + d + ' days)';
+  }
+  const nfu = () => v('oNfu') === 'Other' ? v('oNfuOther') : v('oNfu');
+  const resVal = (name, amtId) => { const c = r(name); return c === 'Amount' ? (v(amtId) ? money(num(amtId)) : '') : c; };
+
+  // ---- The three texts (segments so amounts can be bold) ----
+  function texts(){
+    const name = v('oName') || '[Claimant name]', meds = amt('oMeds'), days = (v('oDays') || '[days]') + ' days';
+    const t1 = [
+      [S('Hi ' + name + ' - Thank you for all of the information, it has been helpful!')], [],
+      [S('Quick Facts:')],
+      [S('Soft-tissue injuries commonly improve within 6–8 weeks, with or without formal treatment, although recovery times can vary.')], [],
+      [S('Your health comes first. Please continue following your medical provider’s recommendations and keep me updated on any significant changes.')], [],
+      [S('Since Allstate has accepted 100% liability, we want to help make this process as smooth as possible. Resolving your injury claim with medical benefits available can help prevent delays in paying medical providers, reimbursing your health insurance for eligible accident-related expenses, or avoiding unexpected bills being sent directly to you. Let’s work together to get this taken care of while you focus on recovering.')], [],
+      [S('In my next message, I’ll outline the Allstate injury claim benefits available to you, considering your reported injuries, treatment, expected recovery, and potential future medical needs.')]
+    ];
+    const t2 = [
+      [S('A Look at Your Injury Claim Benefits for You')], [],
+      [S('Medical Expenses: '), S(meds, 1)], [],
+      [S('Allstate can cover reasonable and necessary medical expenses related to this accident, including bills already incurred and eligible future treatment received within '), S(days, 1), S(' of the accident.')], [],
+      [S('To assist with these expenses, Allstate will set aside up to '), S(meds, 1), S(' for you. This may include follow-up physician visits, physical therapy, chiropractic care, diagnostic studies, and other reasonable and necessary accident-related treatment.')], [],
+      [S('Please understand that these medical benefits are separate from your direct settlement payments. The funds are generally paid directly to medical providers, lienholders, or used to reimburse eligible out-of-pocket medical expenses.')], [],
+      [S('For reimbursement, we would need supporting medical records, bills, and receipts confirming the expenses are reasonable, necessary, and accident-related.')]
+    ];
+    const t3 = [
+      [S('On Top of That, We Can Issue Direct Payments as Soon as Today:')],
+      [S(amt('oGensPd'), 1), S(' for your pain and discomfort.')]
+    ];
+    if (r('oOope') === 'Amount' && v('oOopeAmt')) t3.push([S(money(num('oOopeAmt')), 1), S(' for Out of Pocket Expenses.')]);
+    if (r('oLoe') === 'Amount' && v('oLoeAmt')) t3.push([S(money(num('oLoeAmt')), 1), S(' for Loss of Earnings.')]);
+    // Total paid today = gens + any OOPE / LOE amounts
+    const today$ = num('oGensPd') + (r('oOope') === 'Amount' ? num('oOopeAmt') : 0) + (r('oLoe') === 'Amount' ? num('oLoeAmt') : 0);
+    const pay = v('oGensPd') ? money(today$) : '$[amount]';
+    t3.push([]);
+    if (r('oZelle') === 'onfile') {
+      t3.push([S('Once you confirm, I will issue your '), S(pay, 1), S(' payment to the Zelle information we have on file for you, and you should see the funds pending in your account right away.')]);
+    } else {
+      t3.push([S('Please let me know if you prefer the '), S(pay, 1), S(" payment via Zelle (you'll see the pending funds immediately in your account) or if you wish to receive a paper check (takes approximately 14 days). If Zelle, please confirm the phone number or email used for receiving funds via Zelle. If you prefer a paper check, please confirm your preferred mailing address.")]);
+    }
+    return [t1, t2, t3];
+  }
+  const plain = lines => lines.map(l => l.map(s => s.t).join('')).join('\n');
+  const html = lines => lines.map(l => l.map(s => s.b ? '<b>' + esc(s.t) + '</b>' : esc(s.t)).join('')).join('<br>');
+  function show(el, lines){
+    el.innerHTML = '';
+    lines.forEach(l => {
+      const d = document.createElement('div');
+      if (!l.length) d.appendChild(document.createElement('br'));
+      l.forEach(s => { const x = document.createElement(s.b ? 'b' : 'span'); x.textContent = s.t; d.appendChild(x); });
+      el.appendChild(d);
+    });
+  }
+
+  // ---- Merits ----
+  const merits = { oCm: [], oOm: [] };
+  function renderMerits(key){
+    const ul = $(key + 'List'); ul.innerHTML = '';
+    merits[key].forEach((t, i) => {
+      const li = document.createElement('li'); li.textContent = t;
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.title = 'Remove';
+      x.onclick = () => { merits[key].splice(i, 1); renderMerits(key); render(); };
+      li.appendChild(x); ul.appendChild(li);
+    });
+  }
+  ['oCm', 'oOm'].forEach(key => {
+    const add = () => { const t = v(key + 'New'); if (!t) return; merits[key].push(t); $(key + 'New').value = ''; renderMerits(key); render(); };
+    $(key + 'Add').onclick = add;
+    $(key + 'New').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  });
+  const meritLines = () => ["Claimant's Merits"].concat(merits.oCm.map(t => '* ' + t), ['', 'Our Merits'], merits.oOm.map(t => '* ' + t));
+
+  // ---- Negotiations ----
+  function negLines(){
+    const tier = r('oTier');
+    return [
+      tier ? 'Tier ' + tier : 'Tier',
+      'Medicals: ' + (v('oMeds') ? 'Up to ' + money(num('oMeds')) : ''),
+      'Gens: ' + (v('oGensPd') ? money(num('oGensPd')) : ''),
+      'Loss of Earnings: ' + resVal('oLoe', 'oLoeAmt'),
+      'Out of Pocket Expenses: ' + resVal('oOope', 'oOopeAmt'),
+      'ERD: ' + erd(),
+      'Next Follow Up: ' + nfu()
+    ].map(l => l.replace(/: $/, ':'));
+  }
+
+  // ---- Render ----
+  function render(){
+    const ok = unlocked();
+    [$('oBody'), $('oOutputs')].forEach(el => { el.classList.toggle('locked', !ok); el.inert = !ok; });
+    $('oLockNote').classList.toggle('hide', ok);
+    $('oLoeAmtWrap').classList.toggle('hide', r('oLoe') !== 'Amount');
+    $('oOopeAmtWrap').classList.toggle('hide', r('oOope') !== 'Amount');
+    $('oNfuOther').classList.toggle('hide', v('oNfu') !== 'Other');
+    const meth = r('oMethod');
+    $('oTextsBox').classList.toggle('hide', meth !== 'Text');
+    $('oMethodNote').classList.toggle('hide', meth === 'Text');
+    $('oMethodNoteTxt').textContent = meth === 'Phone' ? 'Phone offer: no texts to send. Merits and negotiations below still work.'
+      : 'Email offer wording isn\'t added yet. Merits and negotiations below still work.';
+    const [t1, t2, t3] = texts();
+    show($('oT1'), t1); show($('oT2'), t2); show($('oT3'), t3);
+    show($('oMer'), meritLines().map(t => t ? [S(t, t === "Claimant's Merits" || t === 'Our Merits')] : []));
+    show($('oNeg'), negLines().map(t => [S(t, t.startsWith('Next Follow Up'))]));
+    form.querySelectorAll('[data-req].missing').forEach(w => { if (filled(w)) w.classList.remove('missing'); });
+  }
+
+  // ---- Required ----
+  function filled(w){
+    if (w.id === 'oNfuWrap') return v('oNfu') === 'Other' ? !!v('oNfuOther') : !!v('oNfu');
+    if (w.id === 'oLoeWrap') return r('oLoe') === 'Amount' ? !!v('oLoeAmt') : !!r('oLoe');
+    if (w.id === 'oOopeWrap') return r('oOope') === 'Amount' ? !!v('oOopeAmt') : !!r('oOope');
+    const radios = w.querySelectorAll('input[type=radio]');
+    if (radios.length) return [...radios].some(x => x.checked);
+    const el = w.querySelector('input, select, textarea');
+    return !!(el && el.value.trim());
+  }
+  const status = (m, c) => { const s = $('oStatus'); s.textContent = m; s.className = 'rstat ' + (c || ''); if (m) setTimeout(() => { if (s.textContent === m) s.textContent = ''; }, 2500); };
+  function need(ids){
+    const wraps = ids.map(id => $(id).closest('[data-req]'));
+    const missing = wraps.filter(w => !filled(w));
+    missing.forEach(w => w.classList.add('missing'));
+    if (missing.length) { status('Fill in the highlighted fields first', 'err'); if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    return !missing.length;
+  }
+  const NEEDS = { 1: ['oName'], 2: ['oMeds', 'oDays'], 3: ['oGensPd', 'oLoeAmt', 'oOopeAmt'] };
+
+  document.querySelectorAll('[data-ocopy]').forEach(b => b.addEventListener('click', async () => {
+    const n = +b.dataset.ocopy;
+    if (!need(NEEDS[n])) return;
+    await window.copyLines(plain(texts()[n - 1]));
+    status('Text ' + n + ' copied!', 'ok');
+  }));
+  $('oCopyAll').onclick = async () => {
+    if (!need(NEEDS[1].concat(NEEDS[2], NEEDS[3]))) return;
+    const all = texts(), label = n => [[S('Text ' + n, 1)]];
+    const lines = [].concat(label(1), all[0], [[]], label(2), all[1], [[]], label(3), all[2]);
+    await window.copyRich(plain(lines), html(lines));
+    status('All 3 texts copied!', 'ok');
+  };
+  $('oCopyMer').onclick = async () => {
+    await window.copyLines(meritLines().join('\n'), ["Claimant's Merits", 'Our Merits']);
+    status('Merits copied!', 'ok');
+  };
+  $('oCopyNeg').onclick = async () => {
+    if (!r('oTier')) { const w = form.querySelector('input[name="oTier"]').closest('[data-req]'); w.classList.add('missing'); status('Pick a tier first', 'err'); return; }
+    if (!need(['oMeds', 'oDays', 'oGensPd', 'oLoeAmt', 'oOopeAmt', 'oNfu'])) return;
+    const nl = negLines();
+    await window.copyRich(nl.join('\n'), nl.map(t => t.startsWith('Next Follow Up') ? '<b>' + esc(t) + '</b>' : esc(t)).join('<br>'));
+    status('Negotiations copied!', 'ok');
+  };
+  $('oAlignCopy').onclick = async () => {
+    await window.copyLines('I am in alignment.');
+    const m = $('oAlignMsg'); m.textContent = 'Copied!'; m.className = 'rstat ok'; setTimeout(() => m.textContent = '', 2500);
+  };
+
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('input', e => { if (e.target.id === 'oDays') daysToErd(); render(); });
+  form.addEventListener('change', e => {
+    if (e.target.name === 'oTier') { $('oMeds').value = TIERS[e.target.value].toLocaleString('en-US'); if (!v('oDays')) { $('oDays').value = 60; daysToErd(); } }
+    if (e.target.id === 'oDays') daysToErd();
+    if (e.target.id === 'oErd') erdToDays();
+    render();
+  });
+  $('oClearBtn').onclick = () => {
+    if (!confirm('Clear the Offer tab?')) return;
+    form.reset(); merits.oCm = []; merits.oOm = []; renderMerits('oCm'); renderMerits('oOm');
+    form.querySelectorAll('.missing').forEach(w => w.classList.remove('missing'));
+    status(''); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  render();
+})();
+</script>
+<script>
 // ===== Clear all tabs =====
 (function(){
   document.querySelectorAll('.tab.clearAll').forEach(b => b.addEventListener('click', () => {
     if (!confirm('Clear everything on all tabs, including the scratch pad?')) return;
     const ask = window.confirm; window.confirm = () => true;   // skip each tab's own "are you sure"
-    try { ['clearBtn', 'eClearBtn', 'tClearBtn', 'scratchClear'].forEach(id => { const x = document.getElementById(id); if (x) x.click(); }); }
+    try { ['clearBtn', 'eClearBtn', 'tClearBtn', 'oClearBtn', 'scratchClear'].forEach(id => { const x = document.getElementById(id); if (x) x.click(); }); }
     finally { window.confirm = ask; }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
