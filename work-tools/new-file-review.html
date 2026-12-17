@@ -1869,8 +1869,8 @@ window.copyLines = async function(text, heads){
   }));
   $('oCopyAll').onclick = async () => {
     if (!need(NEEDS[1].concat(NEEDS[2], NEEDS[3]))) return;
-    const all = texts(), label = n => [[S('Text ' + n, 1)]];
-    const lines = [].concat(label(1), all[0], [[]], label(2), all[1], [[]], label(3), all[2]);
+    const all = texts();
+    const lines = [].concat(all[0], [[]], all[1], [[]], all[2]);
     await window.copyRich(plain(lines), html(lines));
     status('All 3 texts copied!', 'ok');
   };
